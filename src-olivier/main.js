@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { saveScoreToLeaderboard, shareScore, tg } from './api.js';
+import { callServerless, rawInitData, saveScoreToLeaderboard, shareScore, tg } from './api.js';
 import { sfx } from './audio.js';
 import { t, toggleLang } from './i18n.js';
 import {
@@ -299,6 +299,9 @@ function wipeWindowAt(uv) {
   wg.tex.needsUpdate = true;
 }
 
+let lastPostcardDataUrl = '';
+let lastPostcardCaption = '';
+
 function capturePostcard() {
   renderer.render(scene, camera);
   const w = 640;
@@ -314,7 +317,6 @@ function capturePostcard() {
   ctx.lineWidth = 4;
   ctx.strokeRect(2, 2, w - 4, h - 4);
 
-  // Center-crop WebGL canvas cleanly into Polaroid window
   const src = dom.canvas;
   const sRatio = src.width / Math.max(1, src.height);
   const dW = w - 64;
@@ -325,7 +327,6 @@ function capturePostcard() {
   else { sh = src.width / dRatio; sy = (src.height - sh) / 2; }
   ctx.drawImage(src, sx, sy, sw, sh, 32, 32, dW, dH);
 
-  // Caption on Polaroid bottom margin
   ctx.fillStyle = '#131B2E';
   ctx.font = '900 34px Rubik, sans-serif';
   ctx.textAlign = 'center';
@@ -338,21 +339,40 @@ function capturePostcard() {
   ctx.font = '600 18px Rubik, sans-serif';
   ctx.fillText('31.12.2026  •  Happy New Year!', w / 2, 742);
 
-  pc.toBlob(async (blob) => {
-    if (!blob) return;
-    try {
-      const file = new File([blob], 'olivier-2026.png', { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: recipeTitle });
-        return;
-      }
-    } catch {}
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'olivier-2026.png';
-    a.click();
-    showToast(t('postcard_saved'), false, 2000);
-  }, 'image/png');
+  // Compact JPEG (~80 KB) for instant preview & reliable Telegram sendPhoto upload
+  lastPostcardDataUrl = pc.toDataURL('image/jpeg', 0.88);
+  lastPostcardCaption = `🥗 ${recipeTitle} — ${state.score} ${t('pts')} (${dom.verdictTitleEl.textContent})`;
+  dom.postcardImg.src = lastPostcardDataUrl;
+  dom.postcardSendBtn.disabled = false;
+  dom.postcardSendBtn.classList.toggle('hidden', !rawInitData);
+  dom.postcardModal.classList.remove('hidden');
+}
+
+async function sendPostcardToBotChat() {
+  if (!lastPostcardDataUrl) return;
+  dom.postcardSendBtn.disabled = true;
+  const res = await callServerless('sendPostcard', {
+    image: lastPostcardDataUrl,
+    caption: lastPostcardCaption,
+  });
+  dom.postcardSendBtn.disabled = false;
+  if (res.ok && res.data?.sent) {
+    showToast(t('postcard_sent'), false, 2600);
+    dom.postcardModal.classList.add('hidden');
+  } else {
+    showToast(t('postcard_send_err'), true, 3000);
+  }
+}
+
+function downloadPostcard() {
+  if (!lastPostcardDataUrl) return;
+  const a = document.createElement('a');
+  a.href = lastPostcardDataUrl;
+  a.download = 'olivier-2026.jpg';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showToast(t('postcard_saved'), false, 2200);
 }
 
 function triggerGrandmaCall() {
@@ -1366,6 +1386,9 @@ try {
 dom.langBtn.addEventListener('click', () => { toggleLang(); applyI18n(); });
 dom.grandmaBtn.addEventListener('click', triggerGrandmaCall);
 dom.postcardBtn.addEventListener('click', capturePostcard);
+dom.postcardSendBtn.addEventListener('click', sendPostcardToBotChat);
+dom.postcardDlBtn.addEventListener('click', downloadPostcard);
+dom.closePostcardBtn.addEventListener('click', () => dom.postcardModal.classList.add('hidden'));
 dom.menuBtn.addEventListener('click', goToMenu);
 applyI18n();
 dom.recipeOlivierBtn.addEventListener('click', () => setRecipeUI('olivier'));

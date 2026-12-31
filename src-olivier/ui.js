@@ -69,6 +69,14 @@ export const dom = {
   lbNote: document.getElementById('lb-note'),
   lbList: document.getElementById('lb-list'),
   closeLbBtn: document.getElementById('close-lb-btn'),
+
+  postcardModal: document.getElementById('postcard-modal'),
+  postcardTitle: document.getElementById('postcard-title'),
+  postcardImg: document.getElementById('postcard-img'),
+  postcardHint: document.getElementById('postcard-hint'),
+  postcardSendBtn: document.getElementById('postcard-send-btn'),
+  postcardDlBtn: document.getElementById('postcard-dl-btn'),
+  closePostcardBtn: document.getElementById('close-postcard-btn'),
 };
 
 let toastTimer = null;
@@ -160,6 +168,11 @@ export function applyI18n() {
   dom.dropGarnishBtn.textContent = t('btn_drop');
   dom.replayBtn.textContent = t('btn_replay');
   dom.postcardBtn.textContent = t('btn_postcard');
+  dom.postcardTitle.textContent = t('postcard_title');
+  dom.postcardHint.textContent = t('postcard_hint');
+  dom.postcardSendBtn.textContent = t('postcard_send_tg');
+  dom.postcardDlBtn.textContent = t('postcard_download');
+  dom.closePostcardBtn.textContent = t('btn_close');
   dom.closeLbBtn.textContent = t('btn_close');
   dom.grandmaBtn.textContent = t('grandma_btn');
   dom.lbNote.textContent = t('lb_local_note');

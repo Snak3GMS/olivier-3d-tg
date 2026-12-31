@@ -919,6 +919,24 @@
     </div>
   </div>
 
+  <!-- Postcard Preview Modal -->
+  <div class="modal-backdrop hidden" id="postcard-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="postcard-title">📸 Новогодняя открытка</h3>
+        <button class="pill-btn" id="close-postcard-btn" type="button">Закрыть</button>
+      </div>
+      <img id="postcard-img" alt="Postcard" style="width: 100%; max-height: 52dvh; object-fit: contain; border-radius: 12px; background: #fff9ec; user-select: auto; -webkit-user-select: auto; -webkit-touch-callout: default;" />
+      <div class="lb-note" id="postcard-hint" style="text-align: center;">
+        Зажми картинку, чтобы сохранить в фото, или отправь прямо себе в Telegram.
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-gold" id="postcard-send-btn" type="button">📨 В чат с ботом</button>
+        <button class="btn btn-ghost" id="postcard-dl-btn" type="button">💾 Скачать</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="./main.js"></script>
 </body>
 </html>
