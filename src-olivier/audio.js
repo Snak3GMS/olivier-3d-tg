@@ -90,6 +90,9 @@ class SoundEngine {
     this.muted = false;
     this.lastSquirtAt = 0;
     this.lastStirAt = 0;
+    this.bgmBaseVolume = 0.42;
+    this.bgmDuckTimer = null;
+    this.bgmFadeRaf = null;
 
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
@@ -112,7 +115,7 @@ class SoundEngine {
       this.bgmEl = new Audio('./music.mp3');
       this.bgmEl.loop = true;
       this.bgmEl.preload = 'auto';
-      this.bgmEl.volume = 0.42;
+      this.bgmEl.volume = this.bgmBaseVolume;
     }
     if (!this.muted) {
       this.startMusic();
@@ -652,27 +655,75 @@ class SoundEngine {
     src.start(now);
   }
 
-  // Classic warm double-ring telephone alert for Grandma call!
+  fadeMusicTo(target, ms = 180) {
+    if (!this.bgmEl) return;
+    if (this.bgmFadeRaf) { cancelAnimationFrame(this.bgmFadeRaf); this.bgmFadeRaf = null; }
+    const startVol = this.bgmEl.volume;
+    const clamped = Math.max(0, Math.min(1, target));
+    const started = performance.now();
+    const step = (now) => {
+      if (!this.bgmEl) return;
+      const k = Math.min(1, (now - started) / Math.max(1, ms));
+      this.bgmEl.volume = startVol + (clamped - startVol) * k;
+      if (k < 1) this.bgmFadeRaf = requestAnimationFrame(step);
+      else this.bgmFadeRaf = null;
+    };
+    this.bgmFadeRaf = requestAnimationFrame(step);
+  }
+
+  duckMusic(level = 0.09, holdMs = 2000) {
+    if (!this.bgmEl) return;
+    if (this.bgmDuckTimer) clearTimeout(this.bgmDuckTimer);
+    this.fadeMusicTo(level, 120);
+    if (holdMs > 0) {
+      this.bgmDuckTimer = setTimeout(() => {
+        this.bgmDuckTimer = null;
+        this.fadeMusicTo(this.bgmBaseVolume, 380);
+      }, holdMs);
+    }
+  }
+
+  restoreMusic() {
+    if (this.bgmDuckTimer) { clearTimeout(this.bgmDuckTimer); this.bgmDuckTimer = null; }
+    this.fadeMusicTo(this.bgmBaseVolume, 300);
+  }
+
+  // Loud, unmistakable classic retro double-ring telephone alert (ducks BGM so it cuts right through!).
   playPhoneRing() {
     this.haptic('warning');
     if (this.muted) return;
     this.init();
     if (!this.ctx) return;
+
+    this.duckMusic(0.09, 1750);
     const now = this.ctx.currentTime;
-    for (let b = 0; b < 4; b++) {
-      const t = now + b * 0.08;
-      [440, 480].forEach((f) => {
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, t);
-        g.gain.setValueAtTime(0.085, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.068);
-        osc.connect(g).connect(this.ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.072);
-      });
-    }
+    const master = this.ctx.createGain();
+    master.gain.setValueAtTime(0.95, now);
+    master.connect(this.ctx.destination);
+
+    // Classic "drrring-drrring!" double burst with bright harmonic bell overtone for phone speakers.
+    [0.0, 0.56].forEach((burstStart) => {
+      for (let i = 0; i < 6; i++) {
+        const t = now + burstStart + i * 0.068;
+        [
+          { f: 440, type: 'sine', amp: 0.24 },
+          { f: 480, type: 'sine', amp: 0.20 },
+          { f: 960, type: 'triangle', amp: 0.11 },
+          { f: 1440, type: 'sine', amp: 0.05 },
+        ].forEach(({ f, type, amp }) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(amp, t + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+          osc.connect(g).connect(master);
+          osc.start(t);
+          osc.stop(t + 0.064);
+        });
+      }
+    });
   }
 }
 

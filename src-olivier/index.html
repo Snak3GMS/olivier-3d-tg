@@ -189,6 +189,142 @@
       background: rgba(72, 16, 26, 0.92);
     }
 
+    /* Incoming Grandma call banner (non-blocking, warm emerald glow) */
+    .toast-wrap.calling .chef-toast {
+      display: none;
+    }
+
+    .grandma-card {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 420px;
+      padding: 8px 10px;
+      border-radius: 18px;
+      background: rgba(15, 34, 24, 0.96);
+      border: 1.5px solid var(--pea);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.56), 0 0 20px rgba(107, 203, 119, 0.32);
+      animation: callDropIn 0.28s cubic-bezier(0.2, 1.35, 0.4, 1) both;
+    }
+
+    .grandma-avatar {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(107, 203, 119, 0.22);
+      border: 1.5px solid var(--pea);
+    }
+
+    .grandma-avatar::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid var(--pea);
+      opacity: 0;
+      animation: ringPulse 1.4s ease-out infinite;
+    }
+
+    .grandma-icon {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--pea);
+      animation: phoneShake 1.4s ease-in-out infinite;
+    }
+
+    .grandma-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      text-align: left;
+    }
+
+    .grandma-name {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--cream);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .grandma-sub {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      color: #A9E6B2;
+      white-space: nowrap;
+    }
+
+    .grandma-answer-btn {
+      pointer-events: auto;
+      min-height: 36px;
+      padding: 6px 13px;
+      border-radius: 12px;
+      border: 0;
+      background: var(--pea);
+      color: #0E2414;
+      font: 800 13px/1 'Rubik', sans-serif;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(107, 203, 119, 0.42);
+      transition: transform 0.12s ease;
+    }
+
+    .grandma-answer-btn:active {
+      transform: scale(0.95);
+    }
+
+    .grandma-dismiss-btn {
+      pointer-events: auto;
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 249, 236, 0.18);
+      background: rgba(255, 249, 236, 0.08);
+      color: var(--muted);
+      font: 700 16px/1 'Rubik', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .grandma-dismiss-btn:active {
+      transform: scale(0.93);
+    }
+
+    @keyframes callDropIn {
+      from { opacity: 0; transform: translateY(-14px) scale(0.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes ringPulse {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      70% { transform: scale(1.36); opacity: 0; }
+      100% { transform: scale(1.36); opacity: 0; }
+    }
+
+    @keyframes phoneShake {
+      0%, 44%, 100% { transform: rotate(0deg); }
+      6%, 18%, 30% { transform: rotate(-16deg); }
+      12%, 24%, 36% { transform: rotate(16deg); }
+    }
+
     /* Floating score popups */
     #popups-layer {
       position: fixed;
@@ -769,7 +905,8 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      #combo-pop.pop, #stage-banner.in .banner-card, #stage-banner.in .banner-emoji { animation-duration: 0.01s; }
+      #combo-pop.pop, #stage-banner.in .banner-card, #stage-banner.in .banner-emoji,
+      .grandma-card, .grandma-icon, .grandma-avatar::after { animation-duration: 0.01s; animation-iteration-count: 1; }
     }
   </style>
 </head>
@@ -803,9 +940,23 @@
         <div class="step-dot" data-step="5"></div>
       </div>
 
-      <div class="toast-wrap" style="gap: 8px;">
+      <div class="toast-wrap" id="toast-wrap">
         <div class="chef-toast" id="chef-toast"></div>
-        <button class="pill-btn hidden" id="grandma-btn" type="button" style="border-color: var(--pea); background: rgba(20, 62, 34, 0.94); animation: pulseDanger 0.7s infinite alternate;">📞 Бабушка</button>
+        <div class="grandma-card hidden" id="grandma-card" role="alert">
+          <div class="grandma-avatar">
+            <span class="grandma-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/>
+              </svg>
+            </span>
+          </div>
+          <div class="grandma-info">
+            <div class="grandma-name" id="grandma-name">Бабушка</div>
+            <div class="grandma-sub" id="grandma-sub">Входящий звонок…</div>
+          </div>
+          <button class="grandma-answer-btn" id="grandma-answer-btn" type="button">Ответить</button>
+          <button class="grandma-dismiss-btn" id="grandma-dismiss-btn" type="button" aria-label="Сбросить">×</button>
+        </div>
       </div>
     </div>
 

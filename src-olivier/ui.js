@@ -13,7 +13,12 @@ export const dom = {
   scoreChip: document.getElementById('score-chip'),
   langBtn: document.getElementById('lang-btn'),
   muteBtn: document.getElementById('mute-btn'),
-  grandmaBtn: document.getElementById('grandma-btn'),
+  toastWrap: document.getElementById('toast-wrap'),
+  grandmaCard: document.getElementById('grandma-card'),
+  grandmaNameEl: document.getElementById('grandma-name'),
+  grandmaSubEl: document.getElementById('grandma-sub'),
+  grandmaAnswerBtn: document.getElementById('grandma-answer-btn'),
+  grandmaDismissBtn: document.getElementById('grandma-dismiss-btn'),
   stageStepsEl: document.getElementById('stage-steps'),
   stepDots: Array.from(document.querySelectorAll('.step-dot')),
   chefToast: document.getElementById('chef-toast'),
@@ -174,7 +179,9 @@ export function applyI18n() {
   dom.postcardDlBtn.textContent = t('postcard_download');
   dom.closePostcardBtn.textContent = t('btn_close');
   dom.closeLbBtn.textContent = t('btn_close');
-  dom.grandmaBtn.textContent = t('grandma_btn');
+  dom.grandmaNameEl.textContent = t('grandma_name');
+  dom.grandmaSubEl.textContent = t('grandma_incoming');
+  dom.grandmaAnswerBtn.textContent = t('grandma_answer');
   dom.lbNote.textContent = t('lb_local_note');
   dom.scoreChip.textContent = `${state.score} ${t('pts')}`;
   setRecipeUI(state.recipe);

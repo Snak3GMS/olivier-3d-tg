@@ -283,6 +283,8 @@ let isDrawingWindow = false;
 let grandmaEffect = null; // 'salt' | 'balcony' | 'spoon' | null
 let grandmaEffectTimer = 0;
 let grandmaCalledThisRun = false;
+let grandmaRingInterval = null;
+let grandmaExpireTimer = null;
 
 function wipeWindowAt(uv) {
   const wg = env.windowGlass;
@@ -375,9 +377,36 @@ function downloadPostcard() {
   showToast(t('postcard_saved'), false, 2200);
 }
 
-function triggerGrandmaCall() {
+function stopGrandmaCall() {
+  if (grandmaRingInterval) { clearInterval(grandmaRingInterval); grandmaRingInterval = null; }
+  if (grandmaExpireTimer) { clearTimeout(grandmaExpireTimer); grandmaExpireTimer = null; }
+  dom.grandmaCard.classList.add('hidden');
+  dom.toastWrap.classList.remove('calling');
+  sfx.restoreMusic();
+}
+
+function startGrandmaCall() {
+  if (grandmaCalledThisRun) return;
+  if (!['PEAS', 'MAYO', 'STIR'].includes(state.phase)) return;
+  grandmaCalledThisRun = true;
+  dom.chefToast.classList.remove('show');
+  dom.toastWrap.classList.add('calling');
+  dom.grandmaCard.classList.remove('hidden');
   sfx.playPhoneRing();
-  dom.grandmaBtn.classList.add('hidden');
+  grandmaRingInterval = setInterval(() => {
+    if (dom.grandmaCard.classList.contains('hidden')) {
+      stopGrandmaCall();
+      return;
+    }
+    sfx.playPhoneRing();
+  }, 2900);
+  grandmaExpireTimer = setTimeout(() => {
+    stopGrandmaCall();
+  }, 11000);
+}
+
+function triggerGrandmaCall() {
+  stopGrandmaCall();
   const modes = ['salt', 'balcony', 'spoon'];
   const pick = modes[Math.floor(Math.random() * modes.length)];
   grandmaEffect = pick;
@@ -391,7 +420,25 @@ function triggerGrandmaCall() {
     sfx.playSnowWhoosh();
     showToast(t('grandma_balcony'), false, 2600);
   } else {
-    state.mixProgress = Math.min(99, state.mixProgress + 18);
+    if (state.phase === 'PEAS') {
+      state.peasCaught = Math.min(state.peasGoal - 1, state.peasCaught + 6);
+      dom.stageBadgeEl.textContent = `${state.peasCaught} / ${state.peasGoal}`;
+      dom.stageMeterEl.style.width = `${Math.min(100, (state.peasCaught / state.peasGoal) * 100)}%`;
+      addScore(180, '+6 горошка!', bowl.group.position);
+    } else if (state.phase === 'MAYO') {
+      state.mayoPercent = Math.max(state.mayoPercent, Math.min(67, state.mayoPercent + 12));
+      dom.stageMeterEl.style.width = `${Math.min(100, (state.mayoPercent / 115) * 100)}%`;
+      dom.stageBadgeEl.textContent = `${Math.round(state.mayoPercent)}% • ${state.mayoCheckpointsHit}/8`;
+      if (state.mayoPercent >= 35 && dom.finishMayoBtn.classList.contains('hidden')) {
+        dom.stageActionsEl.style.display = 'flex';
+        dom.finishMayoBtn.classList.remove('hidden');
+      }
+      addScore(180, '+12% мазика!', bowl.group.position);
+    } else {
+      state.mixProgress = Math.min(99, state.mixProgress + 22);
+      dom.stageMeterEl.style.width = `${Math.round(state.mixProgress)}%`;
+      dom.stageBadgeEl.textContent = `${Math.round(state.mixProgress)}%`;
+    }
     sfx.playGiftPop();
     showToast(t('grandma_spoon'), false, 2600);
   }
@@ -489,7 +536,7 @@ function clearDynamicScene() {
   mayoPack.group.visible = false;
   woodenSpoon.visible = false;
   bullseyeGroup.visible = false;
-  dom.grandmaBtn.classList.add('hidden');
+  stopGrandmaCall();
   grandmaEffect = null;
   grandmaEffectTimer = 0;
   grandmaCalledThisRun = false;
@@ -913,6 +960,9 @@ function enterPeasStage() {
   state.canX = 0; state.canTargetX = 0; state.isPouringPeas = false;
   state.peasCaught = 0; state.peasSpilled = 0; state.catWave = 0; state.catActive = false;
   showToast('Зажми экран, чтобы сыпать горошек!');
+  if (!grandmaCalledThisRun) {
+    schedule(() => startGrandmaCall(), 1400);
+  }
 }
 
 function spawnCatAttack() {
@@ -962,6 +1012,9 @@ function enterMayoStage() {
   mayoPack.group.position.set(0, 1.46, -0.85);
   state.mayoTargetPos.set(0, 1.46, -0.85);
   showToast('Веди Провансаль по золотым кольцам!');
+  if (!grandmaCalledThisRun) {
+    schedule(() => startGrandmaCall(), 900);
+  }
 }
 
 function addMayoAtBowlLocal(lx, lz) {
@@ -1039,14 +1092,7 @@ function enterStirStage() {
   dom.stageMeterEl.style.width = '0%';
   dom.rpmFillEl.style.width = '0%';
   if (!grandmaCalledThisRun) {
-    grandmaCalledThisRun = true;
-    schedule(() => {
-      if (state.phase === 'STIR' || state.phase === 'MAYO') {
-        sfx.playPhoneRing();
-        dom.grandmaBtn.classList.remove('hidden');
-        schedule(() => dom.grandmaBtn.classList.add('hidden'), 6500);
-      }
-    }, 1800);
+    schedule(() => startGrandmaCall(), 800);
   }
   dom.stageHintEl.textContent = state.recipe === 'shuba'
     ? 'Крути по кругу, чтобы выровнять свекольную шубу!'
@@ -1093,11 +1139,8 @@ function advanceStir(deltaAmount) {
 
   if (state.mixProgress >= 100) {
     woodenSpoon.visible = false;
-    dom.grandmaBtn.classList.add('hidden');
-  grandmaEffect = null;
-  grandmaEffectTimer = 0;
-  grandmaCalledThisRun = false;
-  dom.rpmWrapEl.classList.add('hidden');
+    stopGrandmaCall();
+    dom.rpmWrapEl.classList.add('hidden');
     addScore(500, 'ЗАМЕС 100%! +500', bowl.group.position);
     sfx.playBowlToss();
     enterGarnishStage();
@@ -1164,10 +1207,9 @@ function finishRun(failReason = null) {
   peaCan.visible = false; catPaw.visible = false; mayoPack.group.visible = false;
   mayoCheckpoints.forEach((cp) => (cp.mesh.visible = false));
   woodenSpoon.visible = false; bullseyeGroup.visible = false; grater.visible = false;
-  dom.grandmaBtn.classList.add('hidden');
+  stopGrandmaCall();
   grandmaEffect = null;
   grandmaEffectTimer = 0;
-  grandmaCalledThisRun = false;
   dom.rpmWrapEl.classList.add('hidden');
   if (state.activeGarnish?.mesh) { scene.remove(state.activeGarnish.mesh); state.activeGarnish = null; }
 
@@ -1384,7 +1426,8 @@ try {
 } catch {}
 
 dom.langBtn.addEventListener('click', () => { toggleLang(); applyI18n(); });
-dom.grandmaBtn.addEventListener('click', triggerGrandmaCall);
+dom.grandmaAnswerBtn.addEventListener('click', triggerGrandmaCall);
+dom.grandmaDismissBtn.addEventListener('click', stopGrandmaCall);
 dom.postcardBtn.addEventListener('click', capturePostcard);
 dom.postcardSendBtn.addEventListener('click', sendPostcardToBotChat);
 dom.postcardDlBtn.addEventListener('click', downloadPostcard);
@@ -1681,7 +1724,8 @@ function animate() {
 
   // Stage 2
   if (state.phase === 'PEAS') {
-    state.bowlSlidePhase += dt * (1.45 + 0.35 * Math.sin(elapsed * 0.7));
+    const balconySlow = grandmaEffect === 'balcony' ? 0.62 : 1.0;
+    state.bowlSlidePhase += dt * balconySlow * (1.45 + 0.35 * Math.sin(elapsed * 0.7));
     bowl.group.position.x = Math.sin(state.bowlSlidePhase) * 0.96;
     state.canX = THREE.MathUtils.lerp(state.canX, state.canTargetX, 1 - Math.exp(-13 * dt));
     peaCan.position.set(state.canX, 2.16 + Math.sin(elapsed * 5) * 0.03, -0.85);
