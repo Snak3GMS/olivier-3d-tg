@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { callServerless, rawInitData, saveScoreToLeaderboard, shareScore, tg } from './api.js';
+import { saveScoreToLeaderboard, shareScore, tg } from './api.js';
 import { sfx } from './audio.js';
 import { t, toggleLang } from './i18n.js';
 import {
@@ -299,155 +299,6 @@ function wipeWindowAt(uv) {
   wg.ctx.fill();
   wg.ctx.restore();
   wg.tex.needsUpdate = true;
-}
-
-let lastPostcardDataUrl = '';
-let lastPostcardBlob = null;
-let lastPostcardBlobUrl = '';
-let lastPostcardFile = null;
-let lastPostcardCaption = '';
-
-function dataUrlToBlob(dataUrl) {
-  const [meta, b64] = dataUrl.split(',');
-  const mime = meta.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Blob([bytes], { type: mime });
-}
-
-function revokePostcardUrl() {
-  if (lastPostcardBlobUrl) {
-    URL.revokeObjectURL(lastPostcardBlobUrl);
-    lastPostcardBlobUrl = '';
-  }
-}
-
-function canSharePostcardFile() {
-  try {
-    return !!(lastPostcardFile && typeof navigator.canShare === 'function' && navigator.canShare({ files: [lastPostcardFile] }));
-  } catch {
-    return false;
-  }
-}
-
-function isMobileTelegramWebView() {
-  if (!rawInitData) return false;
-  const plat = String(tg?.platform || '').toLowerCase();
-  if (plat === 'ios' || plat === 'android') return true;
-  if (plat === 'tdesktop' || plat === 'macos' || plat === 'web' || plat === 'weba' || plat === 'webk') return false;
-  return /android|iphone|ipad|ipod/i.test(navigator.userAgent || '');
-}
-
-function capturePostcard() {
-  renderer.render(scene, camera);
-  const w = 640;
-  const h = 800;
-  const pc = document.createElement('canvas');
-  pc.width = w;
-  pc.height = h;
-  const ctx = pc.getContext('2d');
-  // Warm Polaroid paper frame
-  ctx.fillStyle = '#FFF9EC';
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = 'rgba(20, 25, 38, 0.14)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, w - 4, h - 4);
-
-  const src = dom.canvas;
-  const sRatio = src.width / Math.max(1, src.height);
-  const dW = w - 64;
-  const dH = 560;
-  const dRatio = dW / dH;
-  let sx = 0, sy = 0, sw = src.width, sh = src.height;
-  if (sRatio > dRatio) { sw = src.height * dRatio; sx = (src.width - sw) / 2; }
-  else { sh = src.width / dRatio; sy = (src.height - sh) / 2; }
-  ctx.drawImage(src, sx, sy, sw, sh, 32, 32, dW, dH);
-
-  ctx.fillStyle = '#131B2E';
-  ctx.font = '900 34px Rubik, sans-serif';
-  ctx.textAlign = 'center';
-  const recipeTitle = state.recipe === 'shuba' ? t('title_shuba') : t('title_olivier');
-  ctx.fillText(recipeTitle, w / 2, 650);
-  ctx.fillStyle = '#4E5D78';
-  ctx.font = '700 22px Rubik, sans-serif';
-  ctx.fillText(`${dom.verdictTitleEl.textContent}  •  ${state.score} ${t('pts')}`, w / 2, 694);
-  ctx.fillStyle = '#C98F1E';
-  ctx.font = '600 18px Rubik, sans-serif';
-  ctx.fillText('31.12.2026  •  Happy New Year!', w / 2, 742);
-
-  // Compact JPEG (~80 KB): preview via Blob URL (no data:// long-press menu!), keep base64 only for bot upload.
-  revokePostcardUrl();
-  lastPostcardDataUrl = pc.toDataURL('image/jpeg', 0.88);
-  lastPostcardBlob = dataUrlToBlob(lastPostcardDataUrl);
-  lastPostcardBlobUrl = URL.createObjectURL(lastPostcardBlob);
-  try {
-    lastPostcardFile = new File([lastPostcardBlob], 'olivier-2026.jpg', { type: 'image/jpeg' });
-  } catch {
-    lastPostcardFile = null;
-  }
-  lastPostcardCaption = `🥗 ${recipeTitle} — ${state.score} ${t('pts')} (${dom.verdictTitleEl.textContent})`;
-
-  const isMobileTg = isMobileTelegramWebView();
-  const canShare = canSharePostcardFile();
-  dom.postcardImg.src = lastPostcardBlobUrl;
-  dom.postcardImg.style.webkitTouchCallout = isMobileTg ? 'none' : 'default';
-  dom.postcardImg.style.userSelect = isMobileTg ? 'none' : 'auto';
-  dom.postcardHint.textContent = rawInitData ? t('postcard_hint_tg') : t('postcard_hint_web');
-  dom.postcardSendBtn.disabled = false;
-  dom.postcardSendBtn.classList.toggle('hidden', !rawInitData);
-  dom.postcardShareBtn.classList.toggle('hidden', !canShare);
-  // Hide dead <a download> button on mobile Telegram WebView (sandbox blocks file downloads).
-  dom.postcardDlBtn.classList.toggle('hidden', isMobileTg);
-  dom.postcardModal.classList.remove('hidden');
-}
-
-function closePostcardModal() {
-  dom.postcardModal.classList.add('hidden');
-  dom.postcardImg.removeAttribute('src');
-  revokePostcardUrl();
-}
-
-async function sendPostcardToBotChat() {
-  if (!lastPostcardDataUrl) return;
-  dom.postcardSendBtn.disabled = true;
-  const res = await callServerless('sendPostcard', {
-    image: lastPostcardDataUrl,
-    caption: lastPostcardCaption,
-  });
-  dom.postcardSendBtn.disabled = false;
-  if (res.ok && res.data?.sent) {
-    showToast(t('postcard_sent'), false, 2600);
-    closePostcardModal();
-  } else {
-    showToast(t('postcard_send_err'), true, 3000);
-  }
-}
-
-async function sharePostcardFile() {
-  if (!canSharePostcardFile()) {
-    showToast(t('postcard_share_err'), true, 2600);
-    return;
-  }
-  try {
-    await navigator.share({ files: [lastPostcardFile], title: t('postcard_title'), text: lastPostcardCaption });
-  } catch (err) {
-    if (err?.name !== 'AbortError') {
-      showToast(t('postcard_share_err'), true, 2600);
-    }
-  }
-}
-
-function downloadPostcard() {
-  if (!lastPostcardBlobUrl) return;
-  const a = document.createElement('a');
-  a.href = lastPostcardBlobUrl;
-  a.download = 'olivier-2026.jpg';
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  showToast(t('postcard_saved'), false, 2200);
 }
 
 function stopGrandmaCall() {
@@ -1501,11 +1352,6 @@ try {
 dom.langBtn.addEventListener('click', () => { toggleLang(); applyI18n(); });
 dom.grandmaAnswerBtn.addEventListener('click', triggerGrandmaCall);
 dom.grandmaDismissBtn.addEventListener('click', stopGrandmaCall);
-dom.postcardBtn.addEventListener('click', capturePostcard);
-dom.postcardSendBtn.addEventListener('click', sendPostcardToBotChat);
-dom.postcardShareBtn.addEventListener('click', sharePostcardFile);
-dom.postcardDlBtn.addEventListener('click', downloadPostcard);
-dom.closePostcardBtn.addEventListener('click', closePostcardModal);
 dom.menuBtn.addEventListener('click', goToMenu);
 applyI18n();
 dom.recipeOlivierBtn.addEventListener('click', () => setRecipeUI('olivier'));

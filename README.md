@@ -9,8 +9,7 @@ An interactive New Year 3D cooking mini-game for Telegram (Three.js + Telegram S
   - **🐟 Herring Under a Fur Coat (Shuba)** — herring is chopped with the chef knife while potato, carrot, beetroot, and egg are **grated on a 3D box grater** and stacked into flat visible layers inside the crystal bowl.
 - **Endless mode (`♾`)** — unlocks after your first completed run (no countdown, no lost hearts).
 - **Cozy interactive New Year kitchen** — warm wooden wall, frosted winter window with falling snow and flickering outdoor bonfire (**draw on the fogged glass with your finger** in the menu and finale!), candle, champagne flutes, sculpted Kenney CC0 3D models (tree, wreath, Nutcracker, snowman, presents, cat), and clickable easter eggs with unique sound effects.
-- **Grandma phone call (`📞`)** — random mid-run event with a 5-second modifier (salt shower + bonus points, icy balcony cooling + blizzard, or golden turbo stir).
-- **Polaroid postcard (`📸`)** — snapshots your live 3D salad from WebGL into a framed Polaroid PNG (`31.12.2026`, rank, score) ready to share or download.
+- **Grandma phone call (`📞`)** — incoming call card during active gameplay (Stage 2+ with loud retro ring + music ducking) granting a 5-second modifier (salt shower + bonus points, icy balcony cooling + blizzard, or golden boost).
 - **i18n (`RU / EN`)** — auto-detects Telegram `language_code` (or browser locale) with a live `RU`/`EN` pill toggle.
 - **Global leaderboard** — backed by SQLite (`tgcloud`), fetches **Telegram avatars** server-side via `getUserProfilePhotos` + `getFileContent` (cached in `cache`, never exposing the bot token), and displays **adaptively masked `@username` tags** (or `#xxx` when hidden).
 - **Audio & haptics** — orchestrated *Jingle Bells* (`music.mp3`) plus procedural SFX (knife chop, grater, pea plink, mayo, meow, spruce rustle, Nutcracker clack, gift pop, snow wind, telephone ring, chimes) and `HapticFeedback`.
@@ -64,7 +63,7 @@ Outside Telegram, high scores fall back to `localStorage`.
 olivier-3d-tg/
 ├── src-olivier/
 │   ├── index.html      # Layout, HUD, leaderboard modal
-│   ├── main.js         # Three.js scene, stages, input, postcard, Grandma call
+│   ├── main.js         # Three.js scene, stages, input, Grandma call
 │   ├── meshes.js       # 3D kitchen, crystal bowl, knife, grater, veggies, Shuba layers
 │   ├── models.js       # GLTFLoader for CC0 Kenney assets
 │   ├── textures.js     # Procedural CanvasTextures, bumpMap, envMap, flame, frost

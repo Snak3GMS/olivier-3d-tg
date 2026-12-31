@@ -64,7 +64,6 @@ export const dom = {
   stCubesEl: document.getElementById('st-cubes'),
   stMayoEl: document.getElementById('st-mayo'),
   replayBtn: document.getElementById('replay-btn'),
-  postcardBtn: document.getElementById('postcard-btn'),
   finaleEndlessBtn: document.getElementById('finale-endless-btn'),
   shareBtn: document.getElementById('share-btn'),
   finaleLbBtn: document.getElementById('finale-lb-btn'),
@@ -74,15 +73,6 @@ export const dom = {
   lbNote: document.getElementById('lb-note'),
   lbList: document.getElementById('lb-list'),
   closeLbBtn: document.getElementById('close-lb-btn'),
-
-  postcardModal: document.getElementById('postcard-modal'),
-  postcardTitle: document.getElementById('postcard-title'),
-  postcardImg: document.getElementById('postcard-img'),
-  postcardHint: document.getElementById('postcard-hint'),
-  postcardSendBtn: document.getElementById('postcard-send-btn'),
-  postcardShareBtn: document.getElementById('postcard-share-btn'),
-  postcardDlBtn: document.getElementById('postcard-dl-btn'),
-  closePostcardBtn: document.getElementById('close-postcard-btn'),
 };
 
 let toastTimer = null;
@@ -173,13 +163,6 @@ export function applyI18n() {
   dom.finishMayoBtn.textContent = t('btn_to_stir');
   dom.dropGarnishBtn.textContent = t('btn_drop');
   dom.replayBtn.textContent = t('btn_replay');
-  dom.postcardBtn.textContent = t('btn_postcard');
-  dom.postcardTitle.textContent = t('postcard_title');
-  dom.postcardHint.textContent = rawInitData ? t('postcard_hint_tg') : t('postcard_hint_web');
-  dom.postcardSendBtn.textContent = t('postcard_send_tg');
-  dom.postcardShareBtn.textContent = t('postcard_share');
-  dom.postcardDlBtn.textContent = t('postcard_download');
-  dom.closePostcardBtn.textContent = t('btn_close');
   dom.closeLbBtn.textContent = t('btn_close');
   dom.grandmaNameEl.textContent = t('grandma_name');
   dom.grandmaSubEl.textContent = t('grandma_incoming');
