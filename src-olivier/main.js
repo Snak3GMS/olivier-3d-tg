@@ -1055,10 +1055,10 @@ function advanceStir(deltaAmount) {
   const pct = Math.round(state.mixProgress);
   dom.stageMeterEl.style.width = `${pct}%`;
   dom.stageBadgeEl.textContent = `${pct}%`;
-  const t = state.mixProgress / 100;
-  bowl.moundMat.color.setHex(state.recipe === 'shuba' ? 0x7c1538 : 0xe6cfa8).lerp(new THREE.Color(state.recipe === 'shuba' ? 0x9e1946 : 0xfff5dc), t * 0.85);
-  bowl.mound.scale.y = THREE.MathUtils.lerp(0.24, 0.44, t);
-  mayoBeads.forEach((b) => { b.mesh.scale.copy(b.baseScale).multiplyScalar(Math.max(0.01, 1 - t * 1.05)); if (t > 0.96) b.mesh.visible = false; });
+  const mixT = state.mixProgress / 100;
+  bowl.moundMat.color.setHex(state.recipe === 'shuba' ? 0x7c1538 : 0xe6cfa8).lerp(new THREE.Color(state.recipe === 'shuba' ? 0x9e1946 : 0xfff5dc), mixT * 0.85);
+  bowl.mound.scale.y = THREE.MathUtils.lerp(0.24, 0.44, mixT);
+  mayoBeads.forEach((b) => { b.mesh.scale.copy(b.baseScale).multiplyScalar(Math.max(0.01, 1 - mixT * 1.05)); if (mixT > 0.96) b.mesh.visible = false; });
 
   if (state.mixProgress >= 100) {
     woodenSpoon.visible = false;
