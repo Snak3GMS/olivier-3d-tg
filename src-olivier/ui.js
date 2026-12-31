@@ -37,6 +37,7 @@ export const dom = {
   startBtn: document.getElementById('start-btn'),
   endlessBtn: document.getElementById('endless-btn'),
   openLbBtn: document.getElementById('open-lb-btn'),
+  titleLbMini: document.getElementById('title-lb-mini'),
 
   stageTitleEl: document.getElementById('stage-title'),
   stageBadgeEl: document.getElementById('stage-badge'),
@@ -72,6 +73,7 @@ export const dom = {
   finaleEndlessBtn: document.getElementById('finale-endless-btn'),
   shareBtn: document.getElementById('share-btn'),
   finaleLbBtn: document.getElementById('finale-lb-btn'),
+  finaleLbMini: document.getElementById('finale-lb-mini'),
   toggleViewBtn: document.getElementById('toggle-view-btn'),
 
   lbModal: document.getElementById('lb-modal'),
@@ -192,6 +194,7 @@ export function applyI18n() {
   dom.scoreChip.textContent = `${state.score} ${t('pts')}`;
   setRecipeUI(state.recipe);
   updateTimerHUD();
+  renderMiniLeaderboards();
 }
 
 export function setRecipeUI(recipe) {
@@ -205,6 +208,148 @@ export function setRecipeUI(recipe) {
   dom.heroSubEl.textContent = isShuba ? t('sub_shuba') : t('sub_olivier');
 }
 
+const AVATAR_PALETTE = ['#E84855', '#F6C453', '#6BCB77', '#4D96FF', '#9B5DE5', '#FF9F1C'];
+let cachedLbData = null;
+
+function createAvatarNode(item, idx, clsName) {
+  const el = document.createElement('div');
+  el.className = clsName;
+  if (item.avatar && typeof item.avatar === 'string' && item.avatar.startsWith('data:image/')) {
+    const img = document.createElement('img');
+    img.src = item.avatar;
+    img.alt = '';
+    el.appendChild(img);
+  } else {
+    const cleanName = (item.name || t('lb_default_initial')).replace(/[^\p{L}\p{N}]/gu, '');
+    el.textContent = (cleanName[0] || t('lb_default_initial')).toUpperCase();
+    el.style.background = AVATAR_PALETTE[Math.abs(item.userId || idx) % AVATAR_PALETTE.length];
+  }
+  return el;
+}
+
+function getFallbackLocalRow() {
+  try {
+    const local = JSON.parse(localStorage.getItem('olivier_best_v2') || 'null');
+    if (local && typeof local.score === 'number') {
+      return { userId: tgUser?.id || 1, name: tgUser?.first_name || t('lb_you'), score: local.score, rankTitle: local.rankTitle };
+    }
+  } catch {}
+  return null;
+}
+
+function renderMiniInto(el, rows, meRow) {
+  if (!el) return;
+  const myId = tgUser?.id ?? meRow?.userId ?? null;
+  const top3 = rows.slice(0, 3);
+  if (top3.length === 0) {
+    el.classList.add('hidden');
+    return;
+  }
+
+  el.innerHTML = '';
+  const podium = document.createElement('div');
+  podium.className = 'lb-mini-podium';
+  top3.forEach((item, idx) => {
+    const card = document.createElement('div');
+    const isMe = myId && item.userId === myId;
+    card.className = 'lb-mini-card' + (isMe ? ' me' : '');
+
+    const head = document.createElement('div');
+    head.className = 'lb-mini-head';
+    const medal = document.createElement('span');
+    medal.className = 'lb-mini-medal';
+    medal.textContent = idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉';
+    const av = createAvatarNode(item, idx, 'lb-mini-avatar');
+    const nm = document.createElement('span');
+    nm.className = 'lb-mini-name';
+    nm.textContent = String(item.name || t('lb_default_name')).split(/\s+/)[0];
+    head.append(medal, av, nm);
+
+    const sc = document.createElement('div');
+    sc.className = 'lb-mini-score';
+    sc.textContent = Number(item.score || 0).toLocaleString(getLang() === 'ru' ? 'ru-RU' : 'en-US');
+
+    card.append(head, sc);
+    podium.appendChild(card);
+  });
+
+  // Determine player standing & motivational nudge
+  const locale = getLang() === 'ru' ? 'ru-RU' : 'en-US';
+  const fmt = (n) => Number(n || 0).toLocaleString(locale);
+  const myRankIdx = myId ? rows.findIndex((r) => r.userId === myId) : -1;
+  const effectiveMe = myRankIdx >= 0 ? rows[myRankIdx] : meRow;
+  let nudgeText = t('lb_nudge_none');
+  let tierClass = '';
+
+  if (myRankIdx === 0) {
+    nudgeText = t('lb_nudge_1');
+    tierClass = 'tier-gold';
+  } else if (myRankIdx === 1 || myRankIdx === 2) {
+    const diff = Math.max(1, (rows[0]?.score ?? 0) - (effectiveMe?.score ?? 0));
+    nudgeText = t('lb_nudge_top3', { diff: fmt(diff) });
+    tierClass = 'tier-pea';
+  } else if (effectiveMe) {
+    const targetScore = rows[2]?.score ?? rows[rows.length - 1]?.score ?? 0;
+    const diff = Math.max(1, targetScore - (effectiveMe.score ?? 0));
+    nudgeText = t('lb_nudge_more', { diff: fmt(diff) });
+    tierClass = 'tier-more';
+  }
+
+  el.append(podium);
+
+  // If player is outside top 3, show their own compact rank row explicitly.
+  if (effectiveMe && myRankIdx !== 0 && myRankIdx !== 1 && myRankIdx !== 2) {
+    const youRow = document.createElement('div');
+    youRow.className = 'lb-mini-you';
+    const left = document.createElement('div');
+    left.className = 'lb-mini-you-left';
+    const rk = document.createElement('span');
+    rk.className = 'lb-mini-you-rank';
+    rk.textContent = myRankIdx >= 3 ? `#${myRankIdx + 1}` : t('lb_rank_outside');
+    const av = createAvatarNode(effectiveMe, Math.max(0, myRankIdx), 'lb-mini-avatar');
+    const nm = document.createElement('span');
+    nm.className = 'lb-mini-name';
+    nm.textContent = effectiveMe.name || t('lb_you');
+    left.append(rk, av, nm);
+    const sc = document.createElement('span');
+    sc.className = 'lb-mini-score';
+    sc.textContent = fmt(effectiveMe.score);
+    youRow.append(left, sc);
+    el.append(youRow);
+  }
+
+  const footer = document.createElement('div');
+  footer.className = 'lb-mini-footer';
+  const nudge = document.createElement('span');
+  nudge.className = `lb-mini-nudge ${tierClass}`.trim();
+  nudge.textContent = nudgeText;
+  const more = document.createElement('span');
+  more.className = 'lb-mini-more';
+  more.textContent = t('lb_mini_more');
+  footer.append(nudge, more);
+
+  el.append(footer);
+  el.classList.remove('hidden');
+}
+
+export function renderMiniLeaderboards() {
+  if (!cachedLbData) return;
+  renderMiniInto(dom.titleLbMini, cachedLbData.rows, cachedLbData.me);
+  renderMiniInto(dom.finaleLbMini, cachedLbData.rows, cachedLbData.me);
+}
+
+export async function refreshMiniLeaderboards() {
+  const res = await callServerless('getOlivierScores', {});
+  let rows = res.ok && Array.isArray(res.data?.top) ? res.data.top : [];
+  let me = res.ok ? (res.data?.me ?? null) : null;
+  if (rows.length === 0) {
+    const local = getFallbackLocalRow();
+    if (local) { rows = [local]; me = local; }
+  }
+  cachedLbData = { rows, me };
+  renderMiniLeaderboards();
+}
+
 export async function openLeaderboardModal() {
   dom.lbModal.classList.remove('hidden');
   dom.lbNote.classList.toggle('hidden', !!rawInitData);
@@ -213,15 +358,14 @@ export async function openLeaderboardModal() {
   const res = await callServerless('getOlivierScores', {});
   const myId = tgUser?.id ?? null;
   let rows = res.ok && Array.isArray(res.data?.top) ? res.data.top : [];
+  let me = res.ok ? (res.data?.me ?? null) : null;
 
   if (rows.length === 0) {
-    try {
-      const local = JSON.parse(localStorage.getItem('olivier_best_v2') || 'null');
-      if (local) {
-        rows = [{ userId: myId || 1, name: tgUser?.first_name || t('lb_you'), score: local.score, rankTitle: local.rankTitle }];
-      }
-    } catch {}
+    const local = getFallbackLocalRow();
+    if (local) { rows = [local]; me = local; }
   }
+  cachedLbData = { rows, me };
+  renderMiniLeaderboards();
 
   if (rows.length === 0) {
     dom.lbList.innerHTML = `<div class="lb-row"><span class="lb-sub">${t('lb_empty')}</span></div>`;
@@ -229,7 +373,6 @@ export async function openLeaderboardModal() {
   }
 
   dom.lbList.innerHTML = '';
-  const avatarPalette = ['#E84855', '#F6C453', '#6BCB77', '#4D96FF', '#9B5DE5', '#FF9F1C'];
   rows.forEach((item, idx) => {
     const row = document.createElement('div');
     row.className = 'lb-row' + (myId && item.userId === myId ? ' me' : '');
@@ -240,18 +383,7 @@ export async function openLeaderboardModal() {
     rank.className = 'lb-rank';
     rank.textContent = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
 
-    const avatarEl = document.createElement('div');
-    avatarEl.className = 'lb-avatar';
-    if (item.avatar && typeof item.avatar === 'string' && item.avatar.startsWith('data:image/')) {
-      const img = document.createElement('img');
-      img.src = item.avatar;
-      img.alt = '';
-      avatarEl.appendChild(img);
-    } else {
-      const cleanName = (item.name || t('lb_default_initial')).replace(/[^\p{L}\p{N}]/gu, '');
-      avatarEl.textContent = (cleanName[0] || t('lb_default_initial')).toUpperCase();
-      avatarEl.style.background = avatarPalette[Math.abs(item.userId || idx) % avatarPalette.length];
-    }
+    const avatarEl = createAvatarNode(item, idx, 'lb-avatar');
 
     const info = document.createElement('div');
     info.style.minWidth = '0';

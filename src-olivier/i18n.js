@@ -164,6 +164,13 @@ const DICT = {
     lb_default_rank: 'Мастер Оливье',
     lb_default_initial: 'Ш',
     lb_local_note: 'Открыто вне Telegram — рекорд сохранится локально. Для общего рейтинга открой через @YOUR_BOT_USERNAME.',
+    lb_mini_more: 'Весь топ ›',
+    lb_mini_loading: 'Загружаем топ-3…',
+    lb_nudge_1: '👑 Лучше всех!',
+    lb_nudge_top3: '🔥 Так держать! −{diff} до #1',
+    lb_nudge_more: '💪 Можно лучше! −{diff} до топ-3',
+    lb_nudge_none: '🔪 Залетай в топ-3!',
+    lb_rank_outside: '#20+',
 
     // Easter eggs & Grandma
     toast_cat: 'Мяу! Барсик пока присматривает за колбасой…',
@@ -343,6 +350,13 @@ const DICT = {
     lb_default_rank: 'Olivier Master',
     lb_default_initial: 'C',
     lb_local_note: 'Opened outside Telegram — score saved locally. Open via @YOUR_BOT_USERNAME for global rankings.',
+    lb_mini_more: 'Full top ›',
+    lb_mini_loading: 'Loading top 3…',
+    lb_nudge_1: '👑 Best of all!',
+    lb_nudge_top3: '🔥 Keep it up! −{diff} to #1',
+    lb_nudge_more: '💪 Could be better! −{diff} to top 3',
+    lb_nudge_none: '🔪 Claim a top-3 spot!',
+    lb_rank_outside: '#20+',
 
     // Easter eggs & Grandma
     toast_cat: 'Meow! Barsik is watching the sausage…',

@@ -28,6 +28,8 @@ import {
   dom,
   flashScreen,
   openLeaderboardModal,
+  refreshMiniLeaderboards,
+  renderMiniLeaderboards,
   setRecipeUI,
   showCombo,
   showOnlyPanel,
@@ -484,6 +486,7 @@ function goToMenu() {
   dom.timerChip.classList.add('hidden');
   dom.scoreChip.textContent = `0 ${t('pts')}`;
   showOnlyPanel(dom.titlePanel);
+  refreshMiniLeaderboards();
   try { tg?.BackButton?.hide(); } catch {}
 }
 
@@ -1175,7 +1178,8 @@ function finishRun(failReason = null) {
   dom.stCubesEl.textContent = `${accPct}%`;
   dom.stMayoEl.textContent = `${pct}%`;
   showOnlyPanel(dom.finalePanel);
-  saveScoreToLeaderboard(state.score, tRu(titleKey), bowlCubes.length, (s) => showToast(t('toast_new_record', { s })));
+  renderMiniLeaderboards();
+  saveScoreToLeaderboard(state.score, tRu(titleKey), bowlCubes.length, (s) => showToast(t('toast_new_record', { s }))).finally(() => refreshMiniLeaderboards());
 }
 
 // ---------- Pointer Controls ----------
@@ -1392,6 +1396,7 @@ dom.grandmaAnswerBtn.addEventListener('click', triggerGrandmaCall);
 dom.grandmaDismissBtn.addEventListener('click', stopGrandmaCall);
 dom.menuBtn.addEventListener('click', goToMenu);
 applyI18n();
+refreshMiniLeaderboards();
 dom.recipeOlivierBtn.addEventListener('click', () => setRecipeUI('olivier'));
 dom.recipeShubaBtn.addEventListener('click', () => setRecipeUI('shuba'));
 dom.sweepBtn.addEventListener('click', executeSweepToBowl);
@@ -1403,13 +1408,17 @@ dom.finishMayoBtn.addEventListener('click', () => completeMayoStage(false));
 dom.dropGarnishBtn.addEventListener('click', () => { sfx.init(); triggerGarnishDrop(); });
 dom.muteBtn.addEventListener('click', () => { dom.muteBtn.textContent = sfx.toggleMute() ? '🔇' : '🔊'; });
 dom.openLbBtn.addEventListener('click', () => { sfx.init(); openLeaderboardModal(); });
+dom.titleLbMini.addEventListener('click', () => { sfx.init(); openLeaderboardModal(); });
 dom.finaleLbBtn.addEventListener('click', openLeaderboardModal);
+dom.finaleLbMini.addEventListener('click', openLeaderboardModal);
 dom.closeLbBtn.addEventListener('click', () => dom.lbModal.classList.add('hidden'));
 dom.toggleViewBtn.addEventListener('click', () => {
   state.verdictMinimized = !state.verdictMinimized;
   dom.verdictStatsEl.classList.toggle('hidden', state.verdictMinimized);
   dom.verdictQuoteEl.classList.toggle('hidden', state.verdictMinimized);
   dom.verdictBtnsEl.classList.toggle('hidden', state.verdictMinimized);
+  if (state.verdictMinimized) dom.finaleLbMini.classList.add('hidden');
+  else renderMiniLeaderboards();
 });
 dom.shareBtn.addEventListener('click', () => shareScore(state.score, state.recipe === 'shuba' ? t('title_shuba') : t('title_olivier'), dom.verdictTitleEl.textContent));
 
