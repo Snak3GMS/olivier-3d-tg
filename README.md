@@ -40,7 +40,13 @@ npx tgcloud migrate --yes
 ```
 После первого `tgcloud push` CLI выведет готовый URL вида `https://app123456789.tgcloud.ai/`. Если URL в `tgcloud/handlers/message.js` поменялся — обнови его и сделай `npx tgcloud push` ещё раз.
 
-### 5. Локальный запуск фронтенда (без облака)
+### 5. Укажи URL Mini App в @BotFather
+Без этого не будут открываться ссылки `https://t.me/<YOUR_BOT_USERNAME>?startapp=olivier` и кнопка открытия в профиле бота (кнопка из `/start` в `handlers/message.js` работает и так):
+1. Открой [@BotFather](https://t.me/BotFather) → `/mybots` → выбери своего бота → **Bot Settings** → **Configure Mini App** → **Enable Mini App**.
+2. Вставь URL из вывода `tgcloud push` (например `https://app123456789.tgcloud.ai/`).
+3. По желанию там же настрой **Menu Button** с этим же URL.
+
+### 6. Локальный запуск фронтенда (без облака)
 ```bash
 npm run dev
 ```
