@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { saveScoreToLeaderboard, shareScore, tg } from './api.js';
 import { sfx } from './audio.js';
+import { t, toggleLang } from './i18n.js';
 import {
   buildKitchenEnvironment,
   createCatPaw,
@@ -23,6 +24,7 @@ import { populateKenneyDecor } from './models.js';
 import { GARNISH_QUEUE, getActiveChopQueue, state } from './state.js';
 import { createStudioEnvTexture } from './textures.js';
 import {
+  applyI18n,
   dom,
   flashScreen,
   openLeaderboardModal,
@@ -41,6 +43,7 @@ const renderer = new THREE.WebGLRenderer({
   canvas: dom.canvas,
   antialias: true,
   powerPreference: 'high-performance',
+  preserveDrawingBuffer: true,
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -276,6 +279,103 @@ let snowmanWave = 0;
 let treeShake = 0;
 let presentBounce = 0;
 let snowFlurry = 0;
+let isDrawingWindow = false;
+let grandmaEffect = null; // 'salt' | 'balcony' | 'spoon' | null
+let grandmaEffectTimer = 0;
+let grandmaCalledThisRun = false;
+
+function wipeWindowAt(uv) {
+  const wg = env.windowGlass;
+  if (!wg || !uv) return;
+  const cx = uv.x * wg.canvas.width;
+  const cy = (1 - uv.y) * wg.canvas.height;
+  wg.ctx.save();
+  wg.ctx.globalCompositeOperation = 'destination-out';
+  wg.ctx.fillStyle = 'rgba(0,0,0,0.68)';
+  wg.ctx.beginPath();
+  wg.ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+  wg.ctx.fill();
+  wg.ctx.restore();
+  wg.tex.needsUpdate = true;
+}
+
+function capturePostcard() {
+  renderer.render(scene, camera);
+  const w = 640;
+  const h = 800;
+  const pc = document.createElement('canvas');
+  pc.width = w;
+  pc.height = h;
+  const ctx = pc.getContext('2d');
+  // Warm Polaroid paper frame
+  ctx.fillStyle = '#FFF9EC';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(20, 25, 38, 0.14)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, w - 4, h - 4);
+
+  // Center-crop WebGL canvas cleanly into Polaroid window
+  const src = dom.canvas;
+  const sRatio = src.width / Math.max(1, src.height);
+  const dW = w - 64;
+  const dH = 560;
+  const dRatio = dW / dH;
+  let sx = 0, sy = 0, sw = src.width, sh = src.height;
+  if (sRatio > dRatio) { sw = src.height * dRatio; sx = (src.width - sw) / 2; }
+  else { sh = src.width / dRatio; sy = (src.height - sh) / 2; }
+  ctx.drawImage(src, sx, sy, sw, sh, 32, 32, dW, dH);
+
+  // Caption on Polaroid bottom margin
+  ctx.fillStyle = '#131B2E';
+  ctx.font = '900 34px Rubik, sans-serif';
+  ctx.textAlign = 'center';
+  const recipeTitle = state.recipe === 'shuba' ? t('title_shuba') : t('title_olivier');
+  ctx.fillText(recipeTitle, w / 2, 650);
+  ctx.fillStyle = '#4E5D78';
+  ctx.font = '700 22px Rubik, sans-serif';
+  ctx.fillText(`${dom.verdictTitleEl.textContent}  •  ${state.score} ${t('pts')}`, w / 2, 694);
+  ctx.fillStyle = '#C98F1E';
+  ctx.font = '600 18px Rubik, sans-serif';
+  ctx.fillText('31.12.2026  •  Happy New Year!', w / 2, 742);
+
+  pc.toBlob(async (blob) => {
+    if (!blob) return;
+    try {
+      const file = new File([blob], 'olivier-2026.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: recipeTitle });
+        return;
+      }
+    } catch {}
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'olivier-2026.png';
+    a.click();
+    showToast(t('postcard_saved'), false, 2000);
+  }, 'image/png');
+}
+
+function triggerGrandmaCall() {
+  sfx.playPhoneRing();
+  dom.grandmaBtn.classList.add('hidden');
+  const modes = ['salt', 'balcony', 'spoon'];
+  const pick = modes[Math.floor(Math.random() * modes.length)];
+  grandmaEffect = pick;
+  grandmaEffectTimer = 5.0;
+  if (pick === 'salt') {
+    addScore(250, t('grandma_salt'), bowl.group.position);
+    spawnSparks(bowl.group.position.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xffffff, 24, 2.5);
+    showToast(t('grandma_salt'), false, 2600);
+  } else if (pick === 'balcony') {
+    snowFlurry = 5.0;
+    sfx.playSnowWhoosh();
+    showToast(t('grandma_balcony'), false, 2600);
+  } else {
+    state.mixProgress = Math.min(99, state.mixProgress + 18);
+    sfx.playGiftPop();
+    showToast(t('grandma_spoon'), false, 2600);
+  }
+}
 
 function schedule(fn, ms) {
   const id = setTimeout(() => {
@@ -369,6 +469,10 @@ function clearDynamicScene() {
   mayoPack.group.visible = false;
   woodenSpoon.visible = false;
   bullseyeGroup.visible = false;
+  dom.grandmaBtn.classList.add('hidden');
+  grandmaEffect = null;
+  grandmaEffectTimer = 0;
+  grandmaCalledThisRun = false;
   dom.rpmWrapEl.classList.add('hidden');
   dom.gostZoneEl.classList.add('hidden');
   dom.sweepBtn.classList.add('hidden');
@@ -914,6 +1018,16 @@ function enterStirStage() {
   dom.stageBadgeEl.textContent = '0%';
   dom.stageMeterEl.style.width = '0%';
   dom.rpmFillEl.style.width = '0%';
+  if (!grandmaCalledThisRun) {
+    grandmaCalledThisRun = true;
+    schedule(() => {
+      if (state.phase === 'STIR' || state.phase === 'MAYO') {
+        sfx.playPhoneRing();
+        dom.grandmaBtn.classList.remove('hidden');
+        schedule(() => dom.grandmaBtn.classList.add('hidden'), 6500);
+      }
+    }, 1800);
+  }
   dom.stageHintEl.textContent = state.recipe === 'shuba'
     ? 'Крути по кругу, чтобы выровнять свекольную шубу!'
     : 'Крути ложку в зелёной зоне! В красной кубики вылетают!';
@@ -959,7 +1073,11 @@ function advanceStir(deltaAmount) {
 
   if (state.mixProgress >= 100) {
     woodenSpoon.visible = false;
-    dom.rpmWrapEl.classList.add('hidden');
+    dom.grandmaBtn.classList.add('hidden');
+  grandmaEffect = null;
+  grandmaEffectTimer = 0;
+  grandmaCalledThisRun = false;
+  dom.rpmWrapEl.classList.add('hidden');
     addScore(500, 'ЗАМЕС 100%! +500', bowl.group.position);
     sfx.playBowlToss();
     enterGarnishStage();
@@ -1026,6 +1144,10 @@ function finishRun(failReason = null) {
   peaCan.visible = false; catPaw.visible = false; mayoPack.group.visible = false;
   mayoCheckpoints.forEach((cp) => (cp.mesh.visible = false));
   woodenSpoon.visible = false; bullseyeGroup.visible = false; grater.visible = false;
+  dom.grandmaBtn.classList.add('hidden');
+  grandmaEffect = null;
+  grandmaEffectTimer = 0;
+  grandmaCalledThisRun = false;
   dom.rpmWrapEl.classList.add('hidden');
   if (state.activeGarnish?.mesh) { scene.remove(state.activeGarnish.mesh); state.activeGarnish = null; }
 
@@ -1082,44 +1204,44 @@ dom.canvas.addEventListener('pointerdown', (e) => {
   updateNDC(e.clientX, e.clientY);
   raycaster.setFromCamera(pointerNDC, camera);
 
-  // Interactive kitchen props & Easter eggs!
+  // Interactive kitchen props & Easter eggs (unique sound for each!)
   if (state.phase === 'TITLE' || state.phase === 'FINALE' || state.phase === 'CHOP') {
     if (env.kenneyCat && raycaster.intersectObject(env.kenneyCat, true).length > 0) {
       catBounce = 1.0;
       sfx.playMeow(false);
       spawnSparks(env.kenneyCat.position.clone().add(new THREE.Vector3(0, 0.72, 0)), 0xf6c453, 10, 2.0);
-      showToast('Мяу! Барсик пока присматривает за колбасой…', false, 1600);
+      showToast(t('toast_cat'), false, 1600);
       return;
     }
     if (env.presents?.length && raycaster.intersectObjects(env.presents, true).length > 0) {
       presentBounce = 1.0;
-      sfx.playBowlToss();
+      sfx.playGiftPop();
       const pos = env.presents[0].position.clone().add(new THREE.Vector3(0.3, 0.7, 0));
       spawnSparks(pos, 0xe84855, 10, 2.6);
       spawnSparks(pos, 0xf6c453, 10, 2.6);
       spawnSparks(pos, 0x6bcb77, 10, 2.6);
-      showToast('🎁 Сюрприз внутри — секретный рецепт бабушки!', false, 1700);
+      showToast(t('toast_gift'), false, 1700);
       return;
     }
     if (env.nutcracker && raycaster.intersectObject(env.nutcracker, true).length > 0) {
       nutBounce = 1.0;
-      sfx.playWoodMiss();
+      sfx.playNutcrackerClack();
       spawnSparks(env.nutcracker.position.clone().add(new THREE.Vector3(0, 1.0, 0)), 0xf6c453, 8, 1.8);
-      showToast('Щёлк! Щелкунчик на страже новогоднего стола!', false, 1600);
+      showToast(t('toast_nut'), false, 1600);
       return;
     }
     if (env.snowman && raycaster.intersectObject(env.snowman, true).length > 0) {
       snowmanWave = 1.0;
       snowFlurry = 2.6;
-      sfx.playCheckpoint(3);
-      showToast('☃️ Снеговик машет и нагнал метель за окном!', false, 1600);
+      sfx.playSnowWhoosh();
+      showToast(t('toast_snow'), false, 1600);
       return;
     }
     if (env.kenneyTree && raycaster.intersectObject(env.kenneyTree, true).length > 0) {
       treeShake = 1.0;
-      sfx.playGarnish();
+      sfx.playTreeRustle();
       spawnSparks(env.kenneyTree.position.clone().add(new THREE.Vector3(0, 2.1, 0.8)), 0xf6c453, 12, 2.4);
-      showToast('🎄 Ёлочка, гори!', false, 1400);
+      showToast(t('toast_tree'), false, 1400);
       return;
     }
     if (env.candle && raycaster.intersectObject(env.candle.group, true).length > 0) {
@@ -1128,7 +1250,7 @@ dom.canvas.addEventListener('pointerdown', (e) => {
     if (env.flutesGroup && raycaster.intersectObject(env.flutesGroup, true).length > 0) {
       sfx.playGlassClink();
       spawnSparks(env.flutesGroup.position.clone().add(new THREE.Vector3(0, 1.15, 0)), 0xf6c453, 14, 2.4);
-      showToast('Дзинь! С наступающим! 🥂', false, 1500);
+      showToast(t('toast_clink'), false, 1500);
       return;
     }
     if (env.mandarin && raycaster.intersectObject(env.mandarin, true).length > 0) {
@@ -1136,6 +1258,21 @@ dom.canvas.addEventListener('pointerdown', (e) => {
     }
   }
 
+  // Draw with finger on frosted window glass in TITLE or FINALE!
+  if ((state.phase === 'TITLE' || state.phase === 'FINALE') && env.windowGlass) {
+    const wh = raycaster.intersectObject(env.windowGlass.mesh, false);
+    if (wh.length > 0) {
+      isDrawingWindow = true;
+      wipeWindowAt(wh[0].uv);
+      return;
+    }
+  }
+
+  if (isDrawingWindow && pointerDown && env.windowGlass) {
+    const wh = raycaster.intersectObject(env.windowGlass.mesh, false);
+    if (wh.length > 0) wipeWindowAt(wh[0].uv);
+    return;
+  }
   if (state.phase === 'CHOP') {
     if (state.awaitingSweep) { executeSweepToBowl(); return; }
     if (state.currentItem?.grate) { performGrateStroke(); return; }
@@ -1172,6 +1309,11 @@ dom.canvas.addEventListener('pointerdown', (e) => {
 dom.canvas.addEventListener('pointermove', (e) => {
   updateNDC(e.clientX, e.clientY);
   raycaster.setFromCamera(pointerNDC, camera);
+  if (isDrawingWindow && pointerDown && env.windowGlass) {
+    const wh = raycaster.intersectObject(env.windowGlass.mesh, false);
+    if (wh.length > 0) wipeWindowAt(wh[0].uv);
+    return;
+  }
   if (state.phase === 'CHOP') {
     if (raycaster.ray.intersectPlane(boardPlane, hitVec)) {
       state.knifeTargetX = THREE.MathUtils.clamp(hitVec.x, -1.4, 1.4);
@@ -1212,7 +1354,7 @@ window.addEventListener('pointerup', (e) => {
   if (state.phase === 'CHOP' && state.aiming && !state.gestureCut) performSpatialChop(state.aimX, 1.45);
   state.aiming = false;
   if (pointerDown && state.phase === 'CHOP' && state.currentItem?.saboteur && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) <= 36) performSpatialChop(0, 1.45);
-  pointerDown = false; state.isPouringPeas = false; state.isDrawingMayo = false; state.lastMayoPt = null; state.lastPointerAngle = null;
+  pointerDown = false; isDrawingWindow = false; state.isPouringPeas = false; state.isDrawingMayo = false; state.lastMayoPt = null; state.lastPointerAngle = null;
 });
 
 // ---------- Button Listeners ----------
@@ -1221,7 +1363,11 @@ try {
   tg?.BackButton?.onClick(goToMenu);
 } catch {}
 
+dom.langBtn.addEventListener('click', () => { toggleLang(); applyI18n(); });
+dom.grandmaBtn.addEventListener('click', triggerGrandmaCall);
+dom.postcardBtn.addEventListener('click', capturePostcard);
 dom.menuBtn.addEventListener('click', goToMenu);
+applyI18n();
 dom.recipeOlivierBtn.addEventListener('click', () => setRecipeUI('olivier'));
 dom.recipeShubaBtn.addEventListener('click', () => setRecipeUI('shuba'));
 dom.sweepBtn.addEventListener('click', executeSweepToBowl);
@@ -1366,6 +1512,18 @@ function animate() {
     env.kenneyTree.rotation.z = Math.sin(treeShake * Math.PI * 7) * 0.055 * treeShake;
   }
   if (snowFlurry > 0) snowFlurry = Math.max(0, snowFlurry - dt);
+  if (grandmaEffectTimer > 0) {
+    grandmaEffectTimer = Math.max(0, grandmaEffectTimer - dt);
+    if (grandmaEffect === 'balcony') {
+      scene.background.lerp(new THREE.Color(0x0d2142), 1 - Math.exp(-3 * dt));
+      if (state.phase === 'STIR') state.stirRpm = Math.min(state.stirRpm, 78);
+    }
+    if (grandmaEffectTimer <= 0) {
+      grandmaEffect = null;
+    }
+  } else {
+    scene.background.lerp(new THREE.Color(0x131b2e), 1 - Math.exp(-2 * dt));
+  }
 
   const steamHot = (state.phase === 'CHOP' && (state.currentItem?.type === 'potato' || state.currentItem?.type === 'egg')) || ['TITLE', 'GARNISH', 'FINALE'].includes(state.phase);
   const steamBase = state.phase === 'CHOP' ? new THREE.Vector3(0, 0.55, 1.45) : new THREE.Vector3(bowl.group.position.x, 1.05, bowl.group.position.z);
@@ -1405,6 +1563,11 @@ function animate() {
   }
 
   // Stage 1
+  if (isDrawingWindow && pointerDown && env.windowGlass) {
+    const wh = raycaster.intersectObject(env.windowGlass.mesh, false);
+    if (wh.length > 0) wipeWindowAt(wh[0].uv);
+    return;
+  }
   if (state.phase === 'CHOP') {
     if (state.currentSliceable) {
       const root = state.currentSliceable.root;

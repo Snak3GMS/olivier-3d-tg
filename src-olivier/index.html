@@ -790,6 +790,7 @@
         </div>
         <div class="top-right">
           <div class="score-chip" id="score-chip">0 очк.</div>
+          <button class="pill-btn" id="lang-btn" type="button" aria-label="Language">RU</button>
           <button class="pill-btn" id="mute-btn" type="button" aria-label="Звук и музыка">🔊</button>
         </div>
       </div>
@@ -802,8 +803,9 @@
         <div class="step-dot" data-step="5"></div>
       </div>
 
-      <div class="toast-wrap">
+      <div class="toast-wrap" style="gap: 8px;">
         <div class="chef-toast" id="chef-toast"></div>
+        <button class="pill-btn hidden" id="grandma-btn" type="button" style="border-color: var(--pea); background: rgba(20, 62, 34, 0.94); animation: pulseDanger 0.7s infinite alternate;">📞 Бабушка</button>
       </div>
     </div>
 
@@ -892,7 +894,8 @@
         </div>
         <div class="btn-row" id="verdict-btns">
           <button class="btn btn-gold" id="replay-btn" type="button">🔪 Сыграть ещё</button>
-          <button class="btn btn-pea" id="finale-endless-btn" type="button">♾ Без таймера</button>
+          <button class="btn btn-pea" id="postcard-btn" type="button">📸 Открытка</button>
+          <button class="btn btn-ghost" id="finale-endless-btn" type="button">♾</button>
           <button class="btn btn-ghost" id="share-btn" type="button">📤</button>
           <button class="btn btn-ghost" id="finale-lb-btn" type="button">🏆</button>
         </div>

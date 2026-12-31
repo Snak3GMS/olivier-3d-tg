@@ -527,6 +527,153 @@ class SoundEngine {
     src.connect(bp).connect(g).connect(this.ctx.destination);
     src.start(now);
   }
+
+  // Leafy spruce needle rustle + faint ornament twinkle
+  playTreeRustle() {
+    this.haptic('soft');
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const len = Math.floor(this.ctx.sampleRate * 0.28);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.sin((i / len) * Math.PI);
+      d[i] = (Math.random() * 2 - 1) * env * 0.7;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1600, now);
+    bp.frequency.exponentialRampToValueAtTime(3400, now + 0.26);
+    bp.Q.value = 1.1;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.22, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    src.connect(bp).connect(g).connect(this.ctx.destination);
+    src.start(now);
+    // Delicate ornament chime
+    [1760, 2349].forEach((f, idx) => {
+      const osc = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + 0.04 + idx * 0.05);
+      og.gain.setValueAtTime(0.07, now + 0.04 + idx * 0.05);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      osc.connect(og).connect(this.ctx.destination);
+      osc.start(now + 0.04 + idx * 0.05);
+      osc.stop(now + 0.36);
+    });
+  }
+
+  // Crisp double wooden jaw clack-clack for Nutcracker!
+  playNutcrackerClack() {
+    this.haptic('rigid');
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    [0, 0.11].forEach((off, i) => {
+      const t = now + off;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(i === 0 ? 520 : 440, t);
+      osc.frequency.exponentialRampToValueAtTime(160, t + 0.045);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1100, t);
+      g.gain.setValueAtTime(0.22, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+      osc.connect(lp).connect(g).connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.06);
+    });
+  }
+
+  // Wrapping-paper pop + celebratory triad for present boxes
+  playGiftPop() {
+    this.haptic('success');
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const pop = this.ctx.createOscillator();
+    const pg = this.ctx.createGain();
+    pop.type = 'sine';
+    pop.frequency.setValueAtTime(190, now);
+    pop.frequency.exponentialRampToValueAtTime(620, now + 0.07);
+    pg.gain.setValueAtTime(0.24, now);
+    pg.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    pop.connect(pg).connect(this.ctx.destination);
+    pop.start(now);
+    pop.stop(now + 0.1);
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+      const t = now + 0.05 + idx * 0.045;
+      const osc = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t);
+      og.gain.setValueAtTime(0.11, t);
+      og.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      osc.connect(og).connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.27);
+    });
+  }
+
+  // Cozy winter snow wind whoosh for Snowman
+  playSnowWhoosh() {
+    this.haptic('light');
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const len = Math.floor(this.ctx.sampleRate * 0.48);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'bandpass';
+    lp.frequency.setValueAtTime(380, now);
+    lp.frequency.exponentialRampToValueAtTime(1450, now + 0.22);
+    lp.frequency.exponentialRampToValueAtTime(420, now + 0.46);
+    lp.Q.value = 1.8;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.24, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+    src.connect(lp).connect(g).connect(this.ctx.destination);
+    src.start(now);
+  }
+
+  // Classic warm double-ring telephone alert for Grandma call!
+  playPhoneRing() {
+    this.haptic('warning');
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    for (let b = 0; b < 4; b++) {
+      const t = now + b * 0.08;
+      [440, 480].forEach((f) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.085, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.068);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.072);
+      });
+    }
+  }
 }
 
 export const sfx = new SoundEngine();

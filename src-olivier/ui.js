@@ -1,6 +1,7 @@
 // src-olivier/ui.js — DOM references, HUD updates, popups, toasts & leaderboard modal.
 
 import { callServerless, rawInitData, tgUser } from './api.js';
+import { getLang, t } from './i18n.js';
 import { state } from './state.js';
 
 export const dom = {
@@ -10,7 +11,9 @@ export const dom = {
   livesChip: document.getElementById('lives-chip'),
   timerChip: document.getElementById('timer-chip'),
   scoreChip: document.getElementById('score-chip'),
+  langBtn: document.getElementById('lang-btn'),
   muteBtn: document.getElementById('mute-btn'),
+  grandmaBtn: document.getElementById('grandma-btn'),
   stageStepsEl: document.getElementById('stage-steps'),
   stepDots: Array.from(document.querySelectorAll('.step-dot')),
   chefToast: document.getElementById('chef-toast'),
@@ -56,6 +59,7 @@ export const dom = {
   stCubesEl: document.getElementById('st-cubes'),
   stMayoEl: document.getElementById('st-mayo'),
   replayBtn: document.getElementById('replay-btn'),
+  postcardBtn: document.getElementById('postcard-btn'),
   finaleEndlessBtn: document.getElementById('finale-endless-btn'),
   shareBtn: document.getElementById('share-btn'),
   finaleLbBtn: document.getElementById('finale-lb-btn'),
@@ -144,6 +148,25 @@ export function showOnlyPanel(panel) {
   });
 }
 
+export function applyI18n() {
+  dom.langBtn.textContent = getLang().toUpperCase();
+  dom.startBtn.textContent = t('btn_start');
+  dom.endlessBtn.textContent = t('btn_endless');
+  dom.openLbBtn.textContent = t('btn_top');
+  dom.recipeOlivierBtn.textContent = t('btn_olivier');
+  dom.recipeShubaBtn.textContent = t('btn_shuba');
+  dom.sweepBtn.textContent = t('btn_sweep');
+  dom.finishMayoBtn.textContent = t('btn_to_stir');
+  dom.dropGarnishBtn.textContent = t('btn_drop');
+  dom.replayBtn.textContent = t('btn_replay');
+  dom.postcardBtn.textContent = t('btn_postcard');
+  dom.closeLbBtn.textContent = t('btn_close');
+  dom.grandmaBtn.textContent = t('grandma_btn');
+  dom.lbNote.textContent = t('lb_local_note');
+  dom.scoreChip.textContent = `${state.score} ${t('pts')}`;
+  setRecipeUI(state.recipe);
+}
+
 export function setRecipeUI(recipe) {
   state.recipe = recipe;
   const isShuba = recipe === 'shuba';
@@ -151,10 +174,8 @@ export function setRecipeUI(recipe) {
   dom.recipeOlivierBtn.classList.toggle('btn-ghost', isShuba);
   dom.recipeShubaBtn.classList.toggle('btn-pea', isShuba);
   dom.recipeShubaBtn.classList.toggle('btn-ghost', !isShuba);
-  dom.heroTitleEl.textContent = isShuba ? 'Селёдка под шубой' : 'Рецепт Оливье';
-  dom.heroSubEl.textContent = isShuba
-    ? 'Нарежь селёдку, натри овощи на тёрке, выложи ровными слоями и промажь Провансалем.'
-    : 'Успей за 90 секунд до боя курантов: нарезай по 5 мм, сгребай в салатник и попади в 67% майонеза.';
+  dom.heroTitleEl.textContent = isShuba ? t('title_shuba') : t('title_olivier');
+  dom.heroSubEl.textContent = isShuba ? t('sub_shuba') : t('sub_olivier');
 }
 
 export async function openLeaderboardModal() {

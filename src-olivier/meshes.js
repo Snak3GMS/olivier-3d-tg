@@ -356,11 +356,14 @@ export function buildKitchenEnvironment(scene) {
   midH.position.y = 0.15;
   const sill = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.16, 0.36), frameMat);
   sill.position.set(0, -1.58, 0.1);
-  // Frosted/fogged glass pane IN FRONT of snow & bonfire, BEHIND wooden mullions!
+  // Frosted/fogged glass pane with live drawable condensation canvas!
+  const frostTex = tex.frost;
+  const frostCanvas = frostTex.image;
+  const frostCtx = frostCanvas.getContext('2d');
   const glassPane = new THREE.Mesh(
     new THREE.PlaneGeometry(3.86, 3.04),
     new THREE.MeshBasicMaterial({
-      map: tex.frost,
+      map: frostTex,
       transparent: true,
       depthWrite: false,
     })
@@ -617,6 +620,7 @@ export function buildKitchenEnvironment(scene) {
     mandarin,
     candle: { group: candleGroup, flame, core: flameCore, halo: flameHalo, light: candleLight, lit: true },
     bonfire: { group: bonfire, tongues: flameTongues, embers, glow: fireGlow },
+    windowGlass: { mesh: glassPane, canvas: frostCanvas, ctx: frostCtx, tex: frostTex },
     flutesGroup,
     catEyes,
     sleepingCat: { group: sleepingCat, body: catBody, head: catHead, tail: tailPivot },
