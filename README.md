@@ -1,0 +1,84 @@
+# 🥗 Рецепт Оливье — 3D Telegram Mini App
+
+Интерактивная новогодняя 3D-мини-игра для Telegram (Three.js + Telegram Serverless / `tgcloud`):
+
+- **Два рецепта:**
+  - **🥗 Оливье** — пространственная 3D-нарезка ножом по 26 долькам (реальный срез и разрез пополам с раскрытием текстуры мякоти и желтка!), сгребание кубиков в хрустальный салатник, горошек с уворачивающимся тазиком и котом Барсиком, Провансаль 67% по кольцам, замес по тахометру и финальная подача под бой курантов.
+  - **🐟 Селёдка под шубой** — селёдка нарезается ножом, а картошка, морковка, свёкла и яйцо **натираются на 3D-тёрке** и выкладываются ровными горизонтальными слоями.
+- **Бесконечный режим (`♾`)** — открывается после первой завершённой игры (без таймера и потери сердец).
+- **Живая новогодняя кухня** — тёплая стена, запотевшее окно со снегом и живым костром снаружи, свеча, бокалы, 3D-модели ёлки/венка/Щелкунчика/снеговика/подарков/кота Барсика + интерактивные пасхалки по тапу.
+- **Глобальный топ** — хранится в SQLite (`tgcloud`), подтягивает **аватарки** через Bot API (`getUserProfilePhotos` + `getFileContent`, кэш в `cache`, без утечки токена бота) и показывает **адаптивно замаскированный `@username`** (или `#xxx`, если username скрыт).
+- **Музыка и звуки** — оркестровый «Jingle Bells» (`music.mp3`) + процедурные звуки ножа, тёрки, горошка, майонеза, мяуканья и курантов + тактильная отдача `HapticFeedback`.
+
+---
+
+## 🚀 Как задеплоить к себе (Telegram Serverless / `tgcloud`)
+
+### 1. Создай бота и получи токен Telegram Serverless
+1. В [@BotFather](https://t.me/BotFather) создай нового бота (`/newbot`) и включи для него **Serverless** (см. https://core.telegram.org/bots/serverless).
+2. Сохрани токен формата `app<APP_ID>:<SECRET>`.
+
+### 2. Установи зависимости и войди в `tgcloud`
+```bash
+git clone https://github.com/Snak3GMS/olivier-3d-tg.git
+cd olivier-3d-tg
+npm install
+npx tgcloud login
+```
+*(Либо передавай токен через переменную окружения `TGCLOUD_TOKEN=app<APP_ID>:<SECRET>` без `login`.)*
+
+### 3. Укажи свой бот и URL
+1. В [src-olivier/api.js](src-olivier/api.js) замени `YOUR_BOT_USERNAME` на username своего бота (для кнопки «В чат»).
+2. В [src-olivier/index.html](src-olivier/index.html) замени `@YOUR_BOT_USERNAME` на username своего бота (подсказка в рейтинге).
+3. В [tgcloud/handlers/message.js](tgcloud/handlers/message.js) замени `https://app<APP_ID>.tgcloud.ai/` на URL своего приложения (его выведет `npx tgcloud push`).
+
+### 4. Собери фронтенд, примени схему БД и задеплой
+```bash
+npm run build
+npx tgcloud push
+npx tgcloud migrate --yes
+```
+После первого `tgcloud push` CLI выведет готовый URL вида `https://app123456789.tgcloud.ai/`. Если URL в `tgcloud/handlers/message.js` поменялся — обнови его и сделай `npx tgcloud push` ещё раз.
+
+### 5. Локальный запуск фронтенда (без облака)
+```bash
+npm run dev
+```
+Вне Telegram таблица лидеров работает локально через `localStorage`.
+
+---
+
+## 📁 Структура проекта
+
+```text
+olivier-3d-tg/
+├── src-olivier/
+│   ├── index.html      # Вёрстка, HUD, рейтинг
+│   ├── main.js         # Сцена Three.js, этапы, управление, цикл 60 FPS
+│   ├── meshes.js       # 3D-кухня, салатник, нож, тёрка, овощи, слои Шубы
+│   ├── models.js       # GLTFLoader для CC0 моделей Kenney
+│   ├── textures.js     # Процедурные текстуры, bumpMap, envMap, пламя, изморозь
+│   ├── audio.js        # MP3-музыка + процедурные SFX и HapticFeedback
+│   ├── state.js        # Состояние игры и очереди ингредиентов
+│   ├── ui.js           # Обновление HUD, тостов, рейтинга с аватарками
+│   ├── api.js          # Telegram WebApp мост и вызовы serverless endpoint'ов
+│   └── public/
+│       ├── models/     # CC0 3D-модели Kenney (.glb + Textures/colormap.png)
+│       └── music.mp3   # Оптимизированный аудиофайл (564 KB)
+├── tgcloud/
+│   ├── schema.js                  # Таблица SQLite olivier_scores
+│   ├── handlers/message.js        # Приветствие + кнопка запуска Mini App
+│   └── endpoints/
+│       ├── getOlivierScores.js    # Топ-20 + кэшированные аватарки и маскированные теги
+│       └── submitOlivierScore.js  # Сохранение личного рекорда (verify initData)
+├── vite.config.js
+├── tgcloud.jsonc
+└── package.json
+```
+
+---
+
+## 🎨 Лицензии и авторы ассетов
+- **3D-модели** (`holiday`, `food`, `pets`): [Kenney](https://kenney.nl/) — **CC0 1.0 Universal (Public Domain)**.
+- **Музыка** (`music.mp3`): *«Jingle Bells»* — Kevin MacLeod ([incompetech.com](https://incompetech.com/)), **CC BY 3.0**.
+- **Код игры**: MIT.

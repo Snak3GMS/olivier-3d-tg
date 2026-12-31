@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Рецепт Оливье</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-night: #131B2E;
+      --glass-slate: rgba(25, 37, 60, 0.84);
+      --glass-strong: rgba(18, 27, 45, 0.93);
+      --rim-light: rgba(255, 249, 236, 0.17);
+      --gold: #F6C453;
+      --red: #E84855;
+      --pea: #6BCB77;
+      --cream: #FFF9EC;
+      --muted: #B6C3DC;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-night);
+      color: var(--cream);
+      font-family: 'Rubik', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        12px
+        max(14px, env(safe-area-inset-bottom));
+    }
+
+    /* Top bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn, .score-chip, .hud-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 34px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(20, 30, 50, 0.92);
+      border: 1px solid var(--rim-light);
+      color: var(--cream);
+      font: 700 12px/1 'Rubik', sans-serif;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+      box-shadow: 0 6px 18px rgba(6, 10, 20, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.95);
+    }
+
+    .score-chip, .hud-chip {
+      pointer-events: none;
+    }
+
+    .score-chip {
+      color: var(--gold);
+    }
+
+    .hud-chip.danger {
+      border-color: var(--red);
+      background: rgba(96, 18, 30, 0.9);
+      color: #FFD6DA;
+      animation: pulseDanger 0.55s infinite alternate;
+    }
+
+    .lives-chip {
+      letter-spacing: 1px;
+      font-size: 13px;
+    }
+
+    /* 5-stage progress dots */
+    .stage-steps {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin: 6px auto 0;
+      max-width: 440px;
+      width: 100%;
+    }
+
+    .step-dot {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 249, 236, 0.16);
+      overflow: hidden;
+      transition: background 0.25s ease, transform 0.25s ease;
+    }
+
+    .step-dot.done {
+      background: var(--pea);
+    }
+
+    .step-dot.active {
+      background: var(--gold);
+      box-shadow: 0 0 12px rgba(246, 196, 83, 0.65);
+    }
+
+    /* Chef commentary toast */
+    .toast-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 7px;
+      min-height: 34px;
+    }
+
+    .chef-toast {
+      max-width: 420px;
+      padding: 7px 14px;
+      border-radius: 15px;
+      background: var(--glass-strong);
+      border: 1px solid rgba(246, 196, 83, 0.38);
+      color: var(--cream);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.3;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+      opacity: 0;
+      transform: translateY(-8px) scale(0.96);
+      transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+
+    .chef-toast.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .chef-toast.alert {
+      border-color: var(--red);
+      background: rgba(72, 16, 26, 0.92);
+    }
+
+    /* Floating score popups */
+    #popups-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      overflow: hidden;
+    }
+
+    .float-pop {
+      position: absolute;
+      font-weight: 900;
+      font-size: 17px;
+      color: var(--gold);
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.72);
+      transform: translate(-50%, -50%);
+      animation: popRise 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      white-space: nowrap;
+    }
+
+    @keyframes popRise {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.65); }
+      20% { opacity: 1; transform: translate(-50%, -55%) scale(1.08); }
+      100% { opacity: 0; transform: translate(-50%, -145%) scale(0.95); }
+    }
+
+    /* Bottom Dock Cards */
+    .bottom-dock {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel {
+      pointer-events: auto;
+      background: rgba(20, 30, 50, 0.92);
+      border: 1px solid var(--rim-light);
+      border-radius: 22px;
+      padding: 15px 16px;
+      box-shadow: 0 16px 38px rgba(5, 9, 18, 0.55);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      color: var(--cream);
+    }
+
+    .hero-sub {
+      margin: 7px 0 14px;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      pointer-events: auto;
+      flex: 1;
+      min-height: 46px;
+      padding: 10px 12px;
+      border-radius: 15px;
+      border: 1px solid transparent;
+      font: 700 14px/1.15 'Rubik', sans-serif;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, filter 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      color: #1A1408;
+      box-shadow: 0 8px 20px rgba(246, 196, 83, 0.32);
+    }
+
+    .btn-pea {
+      background: var(--pea);
+      color: #0E2414;
+      box-shadow: 0 8px 20px rgba(107, 203, 119, 0.3);
+    }
+
+    .btn-red {
+      background: var(--red);
+      color: var(--cream);
+      box-shadow: 0 8px 22px rgba(232, 72, 85, 0.42);
+      animation: pulseDanger 0.9s infinite alternate;
+    }
+
+    @keyframes pulseDanger {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    .btn-ghost {
+      background: rgba(255, 249, 236, 0.1);
+      border-color: var(--rim-light);
+      color: var(--cream);
+      flex: 0.75;
+    }
+
+    /* Compact stage HUD */
+    .stage-hud {
+      padding: 12px 14px;
+    }
+
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    .stage-name {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--cream);
+    }
+
+    .stage-badge {
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(246, 196, 83, 0.18);
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stage-badge.alert {
+      background: rgba(232, 72, 85, 0.25);
+      color: #FF8E97;
+    }
+
+    .meter-track {
+      position: relative;
+      width: 100%;
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(255, 249, 236, 0.13);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold), var(--pea));
+      transition: width 0.1s ease;
+    }
+
+    .gost-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 55.6%;
+      width: 9%;
+      background: rgba(107, 203, 119, 0.42);
+      border-left: 2px solid var(--pea);
+      border-right: 2px solid var(--pea);
+      pointer-events: none;
+    }
+
+    /* Stage 4 RPM Tachometer */
+    .rpm-wrap {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .rpm-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .rpm-track {
+      position: relative;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 249, 236, 0.12);
+      overflow: hidden;
+    }
+
+    .rpm-sweet {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 55%;
+      width: 30%;
+      background: rgba(107, 203, 119, 0.34);
+      border-left: 1.5px solid var(--pea);
+      border-right: 1.5px solid var(--pea);
+    }
+
+    .rpm-red {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 88%;
+      width: 12%;
+      background: rgba(232, 72, 85, 0.42);
+    }
+
+    .rpm-fill {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--gold);
+      transition: width 0.06s linear, background 0.12s ease;
+    }
+
+    .stage-hint {
+      margin-top: 7px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.32;
+    }
+
+    /* Stage 5 Moving Bullseye Garnish Drop */
+    .garnish-target-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 13px;
+      background: rgba(11, 17, 30, 0.55);
+      border: 1px solid rgba(246, 196, 83, 0.28);
+      margin-bottom: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    /* Finale Verdict Sheet */
+    .verdict-grade {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(246, 196, 83, 0.2);
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    .verdict-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .verdict-quote {
+      margin: 6px 0 10px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: rgba(11, 17, 30, 0.55);
+      border: 1px solid rgba(255, 249, 236, 0.09);
+      border-radius: 12px;
+      padding: 7px 8px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Modal Leaderboard */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(8, 12, 22, 0.84);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 430px;
+      max-height: 80dvh;
+      background: var(--glass-strong);
+      border: 1px solid var(--rim-light);
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .lb-note {
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(246, 196, 83, 0.1);
+      border: 1px solid rgba(246, 196, 83, 0.25);
+      border-radius: 12px;
+      padding: 8px 11px;
+      line-height: 1.35;
+    }
+
+    .lb-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(255, 249, 236, 0.06);
+      font-size: 13.5px;
+    }
+
+    .lb-row.me {
+      border: 1px solid var(--gold);
+      background: rgba(246, 196, 83, 0.14);
+    }
+
+    .lb-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .lb-rank {
+      font-weight: 900;
+      color: var(--gold);
+      width: 24px;
+      flex-shrink: 0;
+    }
+
+    .lb-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 14px;
+      color: #131B2E;
+      border: 1px solid rgba(255, 249, 236, 0.22);
+      background: #334366;
+    }
+
+    .lb-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .lb-name {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lb-tag {
+      margin-left: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      opacity: 0.85;
+    }
+
+    .lb-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .lb-score {
+      font-weight: 900;
+      color: var(--cream);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    /* Cinematic vignette */
+    #vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(6, 9, 18, 0.62) 100%);
+    }
+
+    /* Screen flash for perfect cuts / mistakes */
+    #screen-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 11;
+      pointer-events: none;
+      opacity: 0;
+    }
+    #screen-flash.flash-gold {
+      background: radial-gradient(circle at 50% 55%, rgba(246, 196, 83, 0) 40%, rgba(246, 196, 83, 0.38) 100%);
+      animation: flashFade 0.32s ease-out;
+    }
+    #screen-flash.flash-red {
+      background: radial-gradient(circle at 50% 50%, rgba(232, 72, 85, 0) 30%, rgba(232, 72, 85, 0.55) 100%);
+      animation: flashFade 0.5s ease-out;
+    }
+    @keyframes flashFade {
+      0% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* Big combo counter */
+    #combo-pop {
+      position: fixed;
+      left: 50%;
+      top: 27%;
+      z-index: 13;
+      pointer-events: none;
+      font-size: 42px;
+      font-weight: 900;
+      color: var(--gold);
+      letter-spacing: -0.02em;
+      text-shadow: 0 0 22px rgba(246, 196, 83, 0.6), 0 4px 0 #7A4E0B, 0 8px 18px rgba(0, 0, 0, 0.6);
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+      white-space: nowrap;
+    }
+    #combo-pop.pop {
+      animation: comboPop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+    }
+    @keyframes comboPop {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-8deg); }
+      25% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(3deg); }
+      70% { opacity: 1; transform: translate(-50%, -60%) scale(1) rotate(0); }
+      100% { opacity: 0; transform: translate(-50%, -80%) scale(0.9); }
+    }
+
+    /* Stage intro banner */
+    #stage-banner {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      background: radial-gradient(circle at 50% 45%, rgba(19, 27, 46, 0.35), rgba(8, 12, 22, 0.78));
+    }
+    .banner-card {
+      text-align: center;
+      padding: 22px 26px 20px;
+      max-width: 320px;
+    }
+    .banner-emoji {
+      font-size: 64px;
+      line-height: 1;
+      filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5));
+    }
+    .banner-step {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .banner-title {
+      margin: 2px 0 8px;
+      font-size: 44px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--cream);
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+    }
+    .banner-hint {
+      font-size: 15px;
+      line-height: 1.38;
+      color: var(--muted);
+    }
+    .banner-tap {
+      margin-top: 14px;
+      font-size: 11.5px;
+      color: rgba(182, 195, 220, 0.6);
+    }
+    #stage-banner.in .banner-card {
+      animation: bannerIn 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+    }
+    #stage-banner.in .banner-emoji {
+      animation: emojiBounce 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+    }
+    #stage-banner.out {
+      animation: bannerOut 0.22s ease-in forwards;
+    }
+    @keyframes bannerIn {
+      0% { opacity: 0; transform: translateY(26px) scale(0.92); }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes emojiBounce {
+      0% { transform: scale(0) rotate(-25deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+    @keyframes bannerOut {
+      to { opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #combo-pop.pop, #stage-banner.in .banner-card, #stage-banner.in .banner-emoji { animation-duration: 0.01s; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="webgl-canvas"></canvas>
+  <div id="vignette"></div>
+  <div id="screen-flash"></div>
+  <div id="combo-pop"></div>
+  <div id="popups-layer"></div>
+
+  <div id="hud">
+    <div>
+      <div class="top-bar">
+        <div class="top-left">
+          <button class="pill-btn hidden" id="menu-btn" type="button" aria-label="В меню">←</button>
+          <div class="hud-chip lives-chip hidden" id="lives-chip">❤️❤️❤️</div>
+          <div class="hud-chip hidden" id="timer-chip">🕛 01:30</div>
+        </div>
+        <div class="top-right">
+          <div class="score-chip" id="score-chip">0 очк.</div>
+          <button class="pill-btn" id="mute-btn" type="button" aria-label="Звук и музыка">🔊</button>
+        </div>
+      </div>
+
+      <div class="stage-steps hidden" id="stage-steps">
+        <div class="step-dot" data-step="1"></div>
+        <div class="step-dot" data-step="2"></div>
+        <div class="step-dot" data-step="3"></div>
+        <div class="step-dot" data-step="4"></div>
+        <div class="step-dot" data-step="5"></div>
+      </div>
+
+      <div class="toast-wrap">
+        <div class="chef-toast" id="chef-toast"></div>
+      </div>
+    </div>
+
+    <div class="bottom-dock">
+      <!-- Title Panel -->
+      <div class="panel" id="title-panel">
+        <h1 class="hero-title" id="hero-title">Рецепт Оливье</h1>
+        <p class="hero-sub" id="hero-sub">
+          Успей за 90 секунд до боя курантов: нарезай по 5 мм, сгребай с доски в салатник и попади в 67% майонеза.
+        </p>
+        <div class="btn-row" style="margin-bottom: 9px;">
+          <button class="btn btn-pea" id="recipe-olivier-btn" type="button" style="min-height:40px;">🥗 Оливье</button>
+          <button class="btn btn-ghost" id="recipe-shuba-btn" type="button" style="min-height:40px; flex:1;">🐟 Шуба</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-gold" id="start-btn" type="button">🔪 Начать (90с)</button>
+          <button class="btn btn-ghost hidden" id="endless-btn" type="button" style="flex:1;">♾ Без таймера</button>
+          <button class="btn btn-ghost" id="open-lb-btn" type="button">🏆 Топ</button>
+        </div>
+      </div>
+
+      <!-- Active Gameplay Panel (Stages 1..4) -->
+      <div class="panel stage-hud hidden" id="play-panel">
+        <div class="stage-head">
+          <div class="stage-name" id="stage-title">Нарезка в кубик</div>
+          <div class="stage-badge" id="stage-badge">×1</div>
+        </div>
+        <div class="meter-track">
+          <div class="gost-zone hidden" id="gost-zone" title="Идеал 64–74%"></div>
+          <div class="meter-fill" id="stage-meter"></div>
+        </div>
+        <div class="rpm-wrap hidden" id="rpm-wrap">
+          <div class="rpm-head">
+            <span>Обороты ложки</span>
+            <span id="rpm-status">Зелёная зона = турбо</span>
+          </div>
+          <div class="rpm-track">
+            <div class="rpm-sweet"></div>
+            <div class="rpm-red"></div>
+            <div class="rpm-fill" id="rpm-fill"></div>
+          </div>
+        </div>
+        <div class="stage-hint" id="stage-hint">Бей ножом по золотой линии среза 5 мм!</div>
+        <div class="btn-row" id="stage-actions" style="margin-top: 9px; display: none;">
+          <button class="btn btn-gold hidden" id="sweep-btn" type="button">⬆️ Сгрести в салатник</button>
+          <button class="btn btn-pea hidden" id="finish-mayo-btn" type="button">🥄 К замесу!</button>
+        </div>
+      </div>
+
+      <!-- Stage 5 Moving Bullseye Garnish Panel -->
+      <div class="panel stage-hud hidden" id="garnish-panel">
+        <div class="stage-head">
+          <div class="stage-name">Финальная подача</div>
+          <div class="stage-badge" id="garnish-count">1 / 4</div>
+        </div>
+        <div class="garnish-target-bar">
+          <span id="garnish-label">🌿 Свежий укроп</span>
+          <span style="color: var(--gold); font-size: 12px;" id="garnish-bonus">🎯 в центр +300</span>
+        </div>
+        <button class="btn btn-gold" id="drop-garnish-btn" type="button" style="width: 100%;">🎯 Бросить на салат!</button>
+      </div>
+
+      <!-- Finale Verdict Panel -->
+      <div class="panel hidden" id="finale-panel">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <span class="verdict-grade" id="verdict-grade">Ранг S+ • Мастер Оливье</span>
+            <h2 class="verdict-title" id="verdict-title">Шеф Новогоднего Стола</h2>
+          </div>
+          <button class="pill-btn" id="toggle-view-btn" type="button" title="Осмотреть 3D салат">👁 3D</button>
+        </div>
+        <p class="verdict-quote" id="verdict-quote">Кубик к кубику — идеальный новогодний салат!</p>
+        <div class="stats-grid" id="verdict-stats">
+          <div class="stat-box">
+            <div class="stat-val" id="st-score">0</div>
+            <div class="stat-lbl">Итог очков</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="st-cubes">0%</div>
+            <div class="stat-lbl">Точность</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="st-mayo">67%</div>
+            <div class="stat-lbl">Провансаль</div>
+          </div>
+        </div>
+        <div class="btn-row" id="verdict-btns">
+          <button class="btn btn-gold" id="replay-btn" type="button">🔪 Сыграть ещё</button>
+          <button class="btn btn-pea" id="finale-endless-btn" type="button">♾ Без таймера</button>
+          <button class="btn btn-ghost" id="share-btn" type="button">📤</button>
+          <button class="btn btn-ghost" id="finale-lb-btn" type="button">🏆</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div class="modal-backdrop hidden" id="lb-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">🏆 Рейтинг — Рецепт Оливье</h3>
+        <button class="pill-btn" id="close-lb-btn" type="button">Закрыть</button>
+      </div>
+      <div class="lb-note hidden" id="lb-note">
+        Открыто вне Telegram — рекорд сохранится локально. Для общего рейтинга открой через @YOUR_BOT_USERNAME.
+      </div>
+      <div class="lb-list" id="lb-list">
+        <div class="lb-row"><span class="lb-sub">Загружаем шефов…</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
