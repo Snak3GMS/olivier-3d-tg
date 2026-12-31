@@ -302,7 +302,42 @@ function wipeWindowAt(uv) {
 }
 
 let lastPostcardDataUrl = '';
+let lastPostcardBlob = null;
+let lastPostcardBlobUrl = '';
+let lastPostcardFile = null;
 let lastPostcardCaption = '';
+
+function dataUrlToBlob(dataUrl) {
+  const [meta, b64] = dataUrl.split(',');
+  const mime = meta.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+function revokePostcardUrl() {
+  if (lastPostcardBlobUrl) {
+    URL.revokeObjectURL(lastPostcardBlobUrl);
+    lastPostcardBlobUrl = '';
+  }
+}
+
+function canSharePostcardFile() {
+  try {
+    return !!(lastPostcardFile && typeof navigator.canShare === 'function' && navigator.canShare({ files: [lastPostcardFile] }));
+  } catch {
+    return false;
+  }
+}
+
+function isMobileTelegramWebView() {
+  if (!rawInitData) return false;
+  const plat = String(tg?.platform || '').toLowerCase();
+  if (plat === 'ios' || plat === 'android') return true;
+  if (plat === 'tdesktop' || plat === 'macos' || plat === 'web' || plat === 'weba' || plat === 'webk') return false;
+  return /android|iphone|ipad|ipod/i.test(navigator.userAgent || '');
+}
 
 function capturePostcard() {
   renderer.render(scene, camera);
@@ -341,13 +376,36 @@ function capturePostcard() {
   ctx.font = '600 18px Rubik, sans-serif';
   ctx.fillText('31.12.2026  •  Happy New Year!', w / 2, 742);
 
-  // Compact JPEG (~80 KB) for instant preview & reliable Telegram sendPhoto upload
+  // Compact JPEG (~80 KB): preview via Blob URL (no data:// long-press menu!), keep base64 only for bot upload.
+  revokePostcardUrl();
   lastPostcardDataUrl = pc.toDataURL('image/jpeg', 0.88);
+  lastPostcardBlob = dataUrlToBlob(lastPostcardDataUrl);
+  lastPostcardBlobUrl = URL.createObjectURL(lastPostcardBlob);
+  try {
+    lastPostcardFile = new File([lastPostcardBlob], 'olivier-2026.jpg', { type: 'image/jpeg' });
+  } catch {
+    lastPostcardFile = null;
+  }
   lastPostcardCaption = `🥗 ${recipeTitle} — ${state.score} ${t('pts')} (${dom.verdictTitleEl.textContent})`;
-  dom.postcardImg.src = lastPostcardDataUrl;
+
+  const isMobileTg = isMobileTelegramWebView();
+  const canShare = canSharePostcardFile();
+  dom.postcardImg.src = lastPostcardBlobUrl;
+  dom.postcardImg.style.webkitTouchCallout = isMobileTg ? 'none' : 'default';
+  dom.postcardImg.style.userSelect = isMobileTg ? 'none' : 'auto';
+  dom.postcardHint.textContent = rawInitData ? t('postcard_hint_tg') : t('postcard_hint_web');
   dom.postcardSendBtn.disabled = false;
   dom.postcardSendBtn.classList.toggle('hidden', !rawInitData);
+  dom.postcardShareBtn.classList.toggle('hidden', !canShare);
+  // Hide dead <a download> button on mobile Telegram WebView (sandbox blocks file downloads).
+  dom.postcardDlBtn.classList.toggle('hidden', isMobileTg);
   dom.postcardModal.classList.remove('hidden');
+}
+
+function closePostcardModal() {
+  dom.postcardModal.classList.add('hidden');
+  dom.postcardImg.removeAttribute('src');
+  revokePostcardUrl();
 }
 
 async function sendPostcardToBotChat() {
@@ -360,17 +418,32 @@ async function sendPostcardToBotChat() {
   dom.postcardSendBtn.disabled = false;
   if (res.ok && res.data?.sent) {
     showToast(t('postcard_sent'), false, 2600);
-    dom.postcardModal.classList.add('hidden');
+    closePostcardModal();
   } else {
     showToast(t('postcard_send_err'), true, 3000);
   }
 }
 
+async function sharePostcardFile() {
+  if (!canSharePostcardFile()) {
+    showToast(t('postcard_share_err'), true, 2600);
+    return;
+  }
+  try {
+    await navigator.share({ files: [lastPostcardFile], title: t('postcard_title'), text: lastPostcardCaption });
+  } catch (err) {
+    if (err?.name !== 'AbortError') {
+      showToast(t('postcard_share_err'), true, 2600);
+    }
+  }
+}
+
 function downloadPostcard() {
-  if (!lastPostcardDataUrl) return;
+  if (!lastPostcardBlobUrl) return;
   const a = document.createElement('a');
-  a.href = lastPostcardDataUrl;
+  a.href = lastPostcardBlobUrl;
   a.download = 'olivier-2026.jpg';
+  a.rel = 'noopener';
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1430,8 +1503,9 @@ dom.grandmaAnswerBtn.addEventListener('click', triggerGrandmaCall);
 dom.grandmaDismissBtn.addEventListener('click', stopGrandmaCall);
 dom.postcardBtn.addEventListener('click', capturePostcard);
 dom.postcardSendBtn.addEventListener('click', sendPostcardToBotChat);
+dom.postcardShareBtn.addEventListener('click', sharePostcardFile);
 dom.postcardDlBtn.addEventListener('click', downloadPostcard);
-dom.closePostcardBtn.addEventListener('click', () => dom.postcardModal.classList.add('hidden'));
+dom.closePostcardBtn.addEventListener('click', closePostcardModal);
 dom.menuBtn.addEventListener('click', goToMenu);
 applyI18n();
 dom.recipeOlivierBtn.addEventListener('click', () => setRecipeUI('olivier'));

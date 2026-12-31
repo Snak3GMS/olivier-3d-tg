@@ -80,6 +80,7 @@ export const dom = {
   postcardImg: document.getElementById('postcard-img'),
   postcardHint: document.getElementById('postcard-hint'),
   postcardSendBtn: document.getElementById('postcard-send-btn'),
+  postcardShareBtn: document.getElementById('postcard-share-btn'),
   postcardDlBtn: document.getElementById('postcard-dl-btn'),
   closePostcardBtn: document.getElementById('close-postcard-btn'),
 };
@@ -174,8 +175,9 @@ export function applyI18n() {
   dom.replayBtn.textContent = t('btn_replay');
   dom.postcardBtn.textContent = t('btn_postcard');
   dom.postcardTitle.textContent = t('postcard_title');
-  dom.postcardHint.textContent = t('postcard_hint');
+  dom.postcardHint.textContent = rawInitData ? t('postcard_hint_tg') : t('postcard_hint_web');
   dom.postcardSendBtn.textContent = t('postcard_send_tg');
+  dom.postcardShareBtn.textContent = t('postcard_share');
   dom.postcardDlBtn.textContent = t('postcard_download');
   dom.closePostcardBtn.textContent = t('btn_close');
   dom.closeLbBtn.textContent = t('btn_close');
