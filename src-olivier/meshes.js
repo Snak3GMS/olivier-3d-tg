@@ -681,7 +681,7 @@ export function createCrystalBowl() {
   goldBase.position.y = 0.035;
   group.add(goldBase);
 
-  // Inner salad mound base (sits inside upper crystal cavity without poking through tapered glass walls)
+  // Inner salad mound base (only revealed while mixing mayo in Stage 4, sized to stay strictly inside tapered glass wall!)
   const moundGeo = new THREE.SphereGeometry(1.12, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5);
   const moundMat = new THREE.MeshStandardMaterial({
     color: 0xe6cfa8,
@@ -689,8 +689,8 @@ export function createCrystalBowl() {
     metalness: 0.02,
   });
   const mound = new THREE.Mesh(moundGeo, moundMat);
-  mound.scale.set(0.96, 0.14, 0.96);
-  mound.position.y = 0.42;
+  mound.scale.set(0.88, 0.14, 0.88);
+  mound.position.y = 0.40;
   mound.visible = false;
   mound.receiveShadow = true;
   group.add(mound);

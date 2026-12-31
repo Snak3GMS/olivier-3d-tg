@@ -449,7 +449,7 @@ function clearDynamicScene() {
   bowl.group.position.set(0, 0.08, -0.85);
   bowl.group.rotation.y = 0;
   bowl.mound.visible = false;
-  bowl.mound.scale.set(0.96, 0.14, 0.96);
+  bowl.mound.scale.set(0.88, 0.06, 0.88);
   bowl.moundMat.color.setHex(0xe6cfa8);
   bowl.moundMat.roughness = 0.62;
 
@@ -673,10 +673,11 @@ function launchBoardCubesToBowl() {
     c.mode = 'arc';
     c.arcT = -idx * 0.012;
     c.arcStart.copy(c.mesh.position);
-    const r = Math.sqrt(Math.random()) * 1.02;
+    const fillLayer = Math.min(0.58, (bowlCubes.length + idx) * 0.0032);
+    const maxR = Math.min(1.02, 0.72 + fillLayer * 0.5);
+    const r = Math.sqrt(Math.random()) * maxR;
     const a = Math.random() * Math.PI * 2;
-    const fillLayer = Math.min(0.56, bowlCubes.length * 0.0042);
-    c.arcEnd.set(bowl.group.position.x + Math.cos(a) * r, bowl.group.position.y + 0.34 + fillLayer + (1 - r / 1.15) * 0.18, bowl.group.position.z + Math.sin(a) * r);
+    c.arcEnd.set(bowl.group.position.x + Math.cos(a) * r, bowl.group.position.y + 0.21 + fillLayer + (1 - r / Math.max(0.75, maxR)) * 0.12, bowl.group.position.z + Math.sin(a) * r);
   });
 }
 
@@ -1025,7 +1026,8 @@ function enterStirStage() {
   dom.stageHintEl.textContent = state.recipe === 'shuba' ? t('hint_stir_shuba') : t('hint_stir_olivier');
   state.mixProgress = 0; state.stirRpm = 0;
   woodenSpoon.visible = true;
-  bowl.mound.visible = state.recipe !== 'shuba';
+  bowl.mound.visible = false;
+  bowl.mound.scale.set(0.88, 0.06, 0.88);
   showToast(t('toast_stir'));
 }
 
@@ -1059,8 +1061,11 @@ function advanceStir(deltaAmount) {
   dom.stageMeterEl.style.width = `${pct}%`;
   dom.stageBadgeEl.textContent = `${pct}%`;
   const mixT = state.mixProgress / 100;
-  bowl.moundMat.color.setHex(state.recipe === 'shuba' ? 0x7c1538 : 0xe6cfa8).lerp(new THREE.Color(state.recipe === 'shuba' ? 0x9e1946 : 0xfff5dc), mixT * 0.85);
-  bowl.mound.scale.y = THREE.MathUtils.lerp(0.24, 0.44, mixT);
+  if (state.recipe !== 'shuba' && mixT > 0.06) {
+    bowl.mound.visible = true;
+    bowl.moundMat.color.setHex(0xe6cfa8).lerp(new THREE.Color(0xfff5dc), mixT * 0.85);
+    bowl.mound.scale.set(0.88, THREE.MathUtils.lerp(0.08, 0.46, mixT), 0.88);
+  }
   mayoBeads.forEach((b) => { b.mesh.scale.copy(b.baseScale).multiplyScalar(Math.max(0.01, 1 - mixT * 1.05)); if (mixT > 0.96) b.mesh.visible = false; });
 
   if (state.mixProgress >= 100) {
@@ -1698,8 +1703,6 @@ function animate() {
           const lp = c.arcEnd.clone().sub(bowl.group.position);
           c.mesh.position.copy(lp); bowl.group.add(c.mesh);
           bowlCubes.push({ mesh: c.mesh, baseColor: c.baseColor, radius: Math.hypot(lp.x, lp.z), angle: Math.atan2(lp.z, lp.x), baseY: lp.y });
-          bowl.mound.visible = true;
-          bowl.mound.scale.y = Math.min(0.26, 0.12 + bowlCubes.length * 0.0014);
         }
         activeBoardCubes.splice(i, 1);
       }
