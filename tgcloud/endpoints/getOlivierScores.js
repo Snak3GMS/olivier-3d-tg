@@ -2,7 +2,7 @@
 
 import { api, cache, db } from 'sdk';
 import { desc, eq } from 'sdk/db';
-import { olivierScores } from '../schema.js';
+import { olivierScores, shubaScores } from '../schema.js';
 
 function uint8ToBase64(bytes) {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -82,19 +82,21 @@ async function getMaskedTag(userId) {
   return tag;
 }
 
-export default async function (_input, ctx) {
+export default async function (input, ctx) {
   const userId = ctx?.initData?.user?.id ?? null;
+  const recipe = input?.recipe === 'shuba' ? 'shuba' : 'olivier';
+  const tbl = recipe === 'shuba' ? shubaScores : olivierScores;
 
   const rawTop = await db
     .select({
-      userId: olivierScores.userId,
-      name: olivierScores.name,
-      score: olivierScores.score,
-      rankTitle: olivierScores.rankTitle,
-      cubes: olivierScores.cubes,
+      userId: tbl.userId,
+      name: tbl.name,
+      score: tbl.score,
+      rankTitle: tbl.rankTitle,
+      cubes: tbl.cubes,
     })
-    .from(olivierScores)
-    .orderBy(desc(olivierScores.score))
+    .from(tbl)
+    .orderBy(desc(tbl.score))
     .limit(20)
     .all();
 
@@ -112,16 +114,16 @@ export default async function (_input, ctx) {
   if (userId) {
     me = await db
       .select({
-        userId: olivierScores.userId,
-        name: olivierScores.name,
-        score: olivierScores.score,
-        rankTitle: olivierScores.rankTitle,
-        cubes: olivierScores.cubes,
+        userId: tbl.userId,
+        name: tbl.name,
+        score: tbl.score,
+        rankTitle: tbl.rankTitle,
+        cubes: tbl.cubes,
       })
-      .from(olivierScores)
-      .where(eq(olivierScores.userId, userId))
+      .from(tbl)
+      .where(eq(tbl.userId, userId))
       .get();
   }
 
-  return { top, me };
+  return { recipe, top, me };
 }

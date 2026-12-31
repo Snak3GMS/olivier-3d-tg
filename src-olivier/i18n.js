@@ -192,11 +192,15 @@ const DICT = {
 
     // Leaderboard
     lb_title: '🏆 Рейтинг — Рецепт Оливье',
+    lb_title_olivier: '🏆 Рейтинг — Оливье',
+    lb_title_shuba: '🏆 Рейтинг — Селёдка под шубой',
+    lb_empty_shuba: 'Пока пусто — стань первым!',
     lb_loading: 'Загружаем лучших шефов…',
     lb_empty: 'Пока рекордов нет — стань первым шефом!',
     lb_you: 'Вы',
     lb_default_name: 'Шеф',
     lb_default_rank: 'Мастер Оливье',
+    lb_default_rank_shuba: 'Шеф Шубы',
     lb_default_initial: 'Ш',
     lb_local_note: 'Открыто вне Telegram — рекорд сохранится локально. Для общего рейтинга открой через @YOUR_BOT_USERNAME.',
     lb_mini_more: 'Весь топ ›',
@@ -221,6 +225,8 @@ const DICT = {
     grandma_salt: '«Посоли на глаз!» +250 ✨',
     grandma_balcony: '«На балкон охладиться!» ❄️',
     grandma_spoon: '«Ещё ложечку мазика!» ✨',
+    toast_cork: '🍾 Лови пробку от шампанского! +500',
+    pop_cork_catch: '🍾 ПОЙМАЛ ПРОБКУ! +500',
   },
   en: {
     page_title: 'Olivier Salad 3D',
@@ -413,11 +419,15 @@ const DICT = {
 
     // Leaderboard
     lb_title: '🏆 Leaderboard — Olivier',
+    lb_title_olivier: '🏆 Leaderboard — Olivier',
+    lb_title_shuba: '🏆 Leaderboard — Shuba',
+    lb_empty_shuba: 'Empty so far — go first!',
     lb_loading: 'Loading top chefs…',
     lb_empty: 'No scores yet — be the first chef!',
     lb_you: 'You',
     lb_default_name: 'Chef',
     lb_default_rank: 'Olivier Master',
+    lb_default_rank_shuba: 'Shuba Chef',
     lb_default_initial: 'C',
     lb_local_note: 'Opened outside Telegram — score saved locally. Open via @YOUR_BOT_USERNAME for global rankings.',
     lb_mini_more: 'Full top ›',
@@ -442,6 +452,8 @@ const DICT = {
     grandma_salt: '“A pinch of salt!” +250 ✨',
     grandma_balcony: '“Cool it on the balcony!” ❄️',
     grandma_spoon: '“One more spoon!” ✨',
+    toast_cork: '🍾 Catch the champagne cork! +500',
+    pop_cork_catch: '🍾 CAUGHT IT! +500',
   },
 };
 

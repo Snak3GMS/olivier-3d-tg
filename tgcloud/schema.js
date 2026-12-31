@@ -10,3 +10,13 @@ export const olivierScores = table('olivier_scores', {
   cubes: integer('cubes').notNull().default(0),
   updatedAt: integer('updated_at').notNull(),
 });
+
+// Separate leaderboard table for «Селёдка под шубой» (keeps olivier_scores untouched).
+export const shubaScores = table('shuba_scores', {
+  userId: integer('user_id').primaryKey(),
+  name: text('name').notNull(),
+  score: integer('score').notNull().default(0),
+  rankTitle: text('rank_title').notNull().default('Шеф Шубы'),
+  cubes: integer('cubes').notNull().default(0),
+  updatedAt: integer('updated_at').notNull(),
+});

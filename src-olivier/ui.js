@@ -78,6 +78,8 @@ export const dom = {
 
   lbModal: document.getElementById('lb-modal'),
   lbTitleEl: document.getElementById('lb-title'),
+  lbTabOlivier: document.getElementById('lb-tab-olivier'),
+  lbTabShuba: document.getElementById('lb-tab-shuba'),
   lbNote: document.getElementById('lb-note'),
   lbList: document.getElementById('lb-list'),
   closeLbBtn: document.getElementById('close-lb-btn'),
@@ -186,7 +188,9 @@ export function applyI18n() {
   dom.stMayoLblEl.textContent = t('stat_mayo');
   dom.replayBtn.textContent = t('btn_replay');
   dom.closeLbBtn.textContent = t('btn_close');
-  dom.lbTitleEl.textContent = t('lb_title');
+  dom.lbTabOlivier.textContent = t('btn_olivier');
+  dom.lbTabShuba.textContent = t('btn_shuba');
+  dom.lbTitleEl.textContent = activeLbRecipe === 'shuba' ? t('lb_title_shuba') : t('lb_title_olivier');
   dom.grandmaNameEl.textContent = t('grandma_name');
   dom.grandmaSubEl.textContent = t('grandma_incoming');
   dom.grandmaAnswerBtn.textContent = t('grandma_answer');
@@ -206,10 +210,13 @@ export function setRecipeUI(recipe) {
   dom.recipeShubaBtn.classList.toggle('btn-ghost', !isShuba);
   dom.heroTitleEl.textContent = isShuba ? t('title_shuba') : t('title_olivier');
   dom.heroSubEl.textContent = isShuba ? t('sub_shuba') : t('sub_olivier');
+  renderMiniLeaderboards();
+  if (!cachedLbByRecipe[recipe]) refreshMiniLeaderboards(recipe);
 }
 
 const AVATAR_PALETTE = ['#E84855', '#F6C453', '#6BCB77', '#4D96FF', '#9B5DE5', '#FF9F1C'];
-let cachedLbData = null;
+const cachedLbByRecipe = { olivier: null, shuba: null };
+let activeLbRecipe = 'olivier';
 
 function createAvatarNode(item, idx, clsName) {
   const el = document.createElement('div');
@@ -227,9 +234,10 @@ function createAvatarNode(item, idx, clsName) {
   return el;
 }
 
-function getFallbackLocalRow() {
+function getFallbackLocalRow(recipe = 'olivier') {
   try {
-    const local = JSON.parse(localStorage.getItem('olivier_best_v2') || 'null');
+    const key = recipe === 'shuba' ? 'shuba_best_v1' : 'olivier_best_v2';
+    const local = JSON.parse(localStorage.getItem(key) || 'null');
     if (local && typeof local.score === 'number') {
       return { userId: tgUser?.id || 1, name: tgUser?.first_name || t('lb_you'), score: local.score, rankTitle: local.rankTitle };
     }
@@ -237,12 +245,26 @@ function getFallbackLocalRow() {
   return null;
 }
 
-function renderMiniInto(el, rows, meRow) {
+function renderMiniInto(el, rows, meRow, recipe) {
   if (!el) return;
   const myId = tgUser?.id ?? meRow?.userId ?? null;
   const top3 = rows.slice(0, 3);
   if (top3.length === 0) {
-    el.classList.add('hidden');
+    el.innerHTML = '';
+    const footer = document.createElement('div');
+    footer.className = 'lb-mini-footer';
+    footer.style.marginTop = '0';
+    footer.style.paddingTop = '0';
+    footer.style.borderTop = '0';
+    const nudge = document.createElement('span');
+    nudge.className = 'lb-mini-nudge';
+    nudge.textContent = recipe === 'shuba' ? t('lb_empty_shuba') : t('lb_nudge_none');
+    const more = document.createElement('span');
+    more.className = 'lb-mini-more';
+    more.textContent = t('lb_mini_more');
+    footer.append(nudge, more);
+    el.append(footer);
+    el.classList.remove('hidden');
     return;
   }
 
@@ -333,42 +355,51 @@ function renderMiniInto(el, rows, meRow) {
 }
 
 export function renderMiniLeaderboards() {
-  if (!cachedLbData) return;
-  renderMiniInto(dom.titleLbMini, cachedLbData.rows, cachedLbData.me);
-  renderMiniInto(dom.finaleLbMini, cachedLbData.rows, cachedLbData.me);
+  const data = cachedLbByRecipe[state.recipe];
+  if (!data) return;
+  renderMiniInto(dom.titleLbMini, data.rows, data.me, state.recipe);
+  renderMiniInto(dom.finaleLbMini, data.rows, data.me, state.recipe);
 }
 
-export async function refreshMiniLeaderboards() {
-  const res = await callServerless('getOlivierScores', {});
+export async function refreshMiniLeaderboards(recipe = state.recipe) {
+  const target = recipe === 'shuba' ? 'shuba' : 'olivier';
+  const res = await callServerless('getOlivierScores', { recipe: target });
   let rows = res.ok && Array.isArray(res.data?.top) ? res.data.top : [];
   let me = res.ok ? (res.data?.me ?? null) : null;
   if (rows.length === 0) {
-    const local = getFallbackLocalRow();
+    const local = getFallbackLocalRow(target);
     if (local) { rows = [local]; me = local; }
   }
-  cachedLbData = { rows, me };
-  renderMiniLeaderboards();
+  cachedLbByRecipe[target] = { rows, me };
+  if (state.recipe === target) renderMiniLeaderboards();
 }
 
-export async function openLeaderboardModal() {
+export async function openLeaderboardModal(recipe = state.recipe) {
+  const target = recipe === 'shuba' ? 'shuba' : 'olivier';
+  activeLbRecipe = target;
+  dom.lbTabOlivier.classList.toggle('active', target === 'olivier');
+  dom.lbTabShuba.classList.toggle('active', target === 'shuba');
+  dom.lbTitleEl.textContent = target === 'shuba' ? t('lb_title_shuba') : t('lb_title_olivier');
   dom.lbModal.classList.remove('hidden');
   dom.lbNote.classList.toggle('hidden', !!rawInitData);
   dom.lbList.innerHTML = `<div class="lb-row"><span class="lb-sub">${t('lb_loading')}</span></div>`;
 
-  const res = await callServerless('getOlivierScores', {});
+  const res = await callServerless('getOlivierScores', { recipe: target });
+  if (activeLbRecipe !== target) return; // user switched tab while loading
   const myId = tgUser?.id ?? null;
   let rows = res.ok && Array.isArray(res.data?.top) ? res.data.top : [];
   let me = res.ok ? (res.data?.me ?? null) : null;
 
   if (rows.length === 0) {
-    const local = getFallbackLocalRow();
+    const local = getFallbackLocalRow(target);
     if (local) { rows = [local]; me = local; }
   }
-  cachedLbData = { rows, me };
-  renderMiniLeaderboards();
+  cachedLbByRecipe[target] = { rows, me };
+  if (state.recipe === target) renderMiniLeaderboards();
 
   if (rows.length === 0) {
-    dom.lbList.innerHTML = `<div class="lb-row"><span class="lb-sub">${t('lb_empty')}</span></div>`;
+    const emptyMsg = target === 'shuba' ? t('lb_empty_shuba') : t('lb_empty');
+    dom.lbList.innerHTML = `<div class="lb-row"><span class="lb-sub">${emptyMsg}</span></div>`;
     return;
   }
 
@@ -398,7 +429,7 @@ export async function openLeaderboardModal() {
     }
     const sub = document.createElement('div');
     sub.className = 'lb-sub';
-    sub.textContent = item.rankTitle || t('lb_default_rank');
+    sub.textContent = item.rankTitle || (target === 'shuba' ? t('lb_default_rank_shuba') : t('lb_default_rank'));
     info.append(nm, sub);
     left.append(rank, avatarEl, info);
 

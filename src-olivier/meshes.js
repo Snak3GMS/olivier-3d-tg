@@ -1560,3 +1560,58 @@ export function createGarnishMesh(kind) {
 
   return group;
 }
+
+// Crisp sculpted 3D champagne cork with golden wire muselet cap & additive halo glow!
+export function createCorkBonus() {
+  const group = new THREE.Group();
+  const corkMat = new THREE.MeshStandardMaterial({ color: 0xc9965b, roughness: 0.78, metalness: 0.04 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xf6c453, metalness: 0.72, roughness: 0.24 });
+
+  // Lower tapered cork stem
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.095, 0.24, 14), corkMat);
+  stem.position.y = -0.08;
+  group.add(stem);
+
+  // Mushroom top cap
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.165, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), corkMat);
+  cap.scale.set(1, 0.72, 1);
+  cap.position.y = 0.04;
+  group.add(cap);
+
+  // Shiny gold foil muselet disc on top + wire collar
+  const foilTop = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.145, 0.045, 16), goldMat);
+  foilTop.position.y = 0.13;
+  group.add(foilTop);
+
+  const wireRing = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.014, 8, 18), goldMat);
+  wireRing.rotation.x = Math.PI / 2;
+  wireRing.position.y = 0.01;
+  group.add(wireRing);
+
+  // Subtle spinning target halo so the player instantly reads "tap me!"
+  const targetRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.32, 0.018, 8, 28),
+    new THREE.MeshBasicMaterial({ color: 0xf6c453, transparent: true, opacity: 0.85, depthWrite: false })
+  );
+  targetRing.name = 'corkRing';
+  group.add(targetRing);
+
+  // Soft warm glow sprite behind cork
+  const halo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: getTextures().glow,
+      color: 0xf6c453,
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  halo.scale.set(1.15, 1.15, 1);
+  halo.name = 'corkHalo';
+  group.add(halo);
+
+  group.scale.setScalar(1.38);
+  group.visible = false;
+  return group;
+}

@@ -725,6 +725,46 @@ class SoundEngine {
       }
     });
   }
+
+  // Crisp champagne cork pop + fizzy sparkle!
+  playCorkPop() {
+    this.haptic('heavy');
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    // Hollow suction "THWOP!"
+    const pop = this.ctx.createOscillator();
+    const pg = this.ctx.createGain();
+    pop.type = 'sine';
+    pop.frequency.setValueAtTime(160, now);
+    pop.frequency.exponentialRampToValueAtTime(860, now + 0.055);
+    pop.frequency.exponentialRampToValueAtTime(220, now + 0.11);
+    pg.gain.setValueAtTime(0.38, now);
+    pg.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    pop.connect(pg).connect(this.ctx.destination);
+    pop.start(now);
+    pop.stop(now + 0.13);
+
+    // Bubbly foam fizz
+    const len = Math.floor(this.ctx.sampleRate * 0.42);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.42));
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(2800, now);
+    const fg = this.ctx.createGain();
+    fg.gain.setValueAtTime(0.24, now + 0.02);
+    fg.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+    src.connect(hp).connect(fg).connect(this.ctx.destination);
+    src.start(now + 0.02);
+  }
 }
 
 export const sfx = new SoundEngine();

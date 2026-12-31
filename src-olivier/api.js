@@ -70,20 +70,21 @@ export function callServerless(endpoint, payload = {}) {
   });
 }
 
-export function saveLocalScore(score, rankTitle, cubes) {
+export function saveLocalScore(score, rankTitle, cubes, recipe = 'olivier') {
   try {
-    const raw = localStorage.getItem('olivier_best_v2');
+    const key = recipe === 'shuba' ? 'shuba_best_v1' : 'olivier_best_v2';
+    const raw = localStorage.getItem(key);
     const prev = raw ? JSON.parse(raw) : null;
     if (!prev || score > prev.score) {
-      localStorage.setItem('olivier_best_v2', JSON.stringify({ score, rankTitle, cubes }));
+      localStorage.setItem(key, JSON.stringify({ score, rankTitle, cubes }));
     }
   } catch {}
 }
 
-export async function saveScoreToLeaderboard(score, rankTitle, cubes, onRecord) {
+export async function saveScoreToLeaderboard(score, rankTitle, cubes, onRecord, recipe = 'olivier') {
   if (score <= 0) return;
-  saveLocalScore(score, rankTitle, cubes);
-  const res = await callServerless('submitOlivierScore', { score, rankTitle, cubes });
+  saveLocalScore(score, rankTitle, cubes, recipe);
+  const res = await callServerless('submitOlivierScore', { score, rankTitle, cubes, recipe });
   if (res.ok && res.data?.isRecord && onRecord) onRecord(score);
 }
 

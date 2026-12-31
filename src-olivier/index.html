@@ -938,6 +938,31 @@
       flex-shrink: 0;
     }
 
+    .lb-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .lb-tab {
+      pointer-events: auto;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 249, 236, 0.14);
+      background: rgba(255, 249, 236, 0.06);
+      color: var(--muted);
+      font: 700 13px/1 'Rubik', sans-serif;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .lb-tab.active {
+      background: rgba(107, 203, 119, 0.22);
+      border-color: var(--pea);
+      color: var(--cream);
+    }
+
     /* Cinematic vignette */
     #vignette {
       position: fixed;
@@ -1216,8 +1241,12 @@
   <div class="modal-backdrop hidden" id="lb-modal">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 class="modal-title" id="lb-title">🏆 Рейтинг — Рецепт Оливье</h3>
+        <h3 class="modal-title" id="lb-title">🏆 Рейтинг — Оливье</h3>
         <button class="pill-btn" id="close-lb-btn" type="button">Закрыть</button>
+      </div>
+      <div class="lb-tabs">
+        <button class="lb-tab active" id="lb-tab-olivier" type="button">🥗 Оливье</button>
+        <button class="lb-tab" id="lb-tab-shuba" type="button">🐟 Шуба</button>
       </div>
       <div class="lb-note hidden" id="lb-note">
         Открыто вне Telegram — рекорд сохранится локально. Для общего рейтинга открой через @YOUR_BOT_USERNAME.

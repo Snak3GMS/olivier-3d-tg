@@ -2,7 +2,7 @@
 
 import { db, EndpointError } from 'sdk';
 import { desc, eq } from 'sdk/db';
-import { olivierScores } from '../schema.js';
+import { olivierScores, shubaScores } from '../schema.js';
 
 export default async function (input, ctx) {
   const user = ctx?.initData?.user;
@@ -12,7 +12,9 @@ export default async function (input, ctx) {
 
   const score = Math.floor(Number(input?.score ?? 0));
   const cubes = Math.max(0, Math.min(5000, Math.floor(Number(input?.cubes ?? 0))));
-  const rankTitle = String(input?.rankTitle || 'Мастер тазика').slice(0, 64);
+  const recipe = input?.recipe === 'shuba' ? 'shuba' : 'olivier';
+  const tbl = recipe === 'shuba' ? shubaScores : olivierScores;
+  const rankTitle = String(input?.rankTitle || (recipe === 'shuba' ? 'Шеф Шубы' : 'Мастер тазика')).slice(0, 64);
 
   if (!Number.isFinite(score) || score < 0 || score > 100_000) {
     throw new EndpointError('Invalid score', { code: 'INVALID_SCORE' });
@@ -26,40 +28,41 @@ export default async function (input, ctx) {
 
   const existing = await db
     .select()
-    .from(olivierScores)
-    .where(eq(olivierScores.userId, user.id))
+    .from(tbl)
+    .where(eq(tbl.userId, user.id))
     .get();
 
   let isRecord = false;
   if (!existing) {
     await db
-      .insert(olivierScores)
+      .insert(tbl)
       .values({ userId: user.id, name, score, rankTitle, cubes, updatedAt: now })
       .run();
     isRecord = score > 0;
   } else if (score > existing.score) {
     await db
-      .update(olivierScores)
+      .update(tbl)
       .set({ name, score, rankTitle, cubes, updatedAt: now })
-      .where(eq(olivierScores.userId, user.id))
+      .where(eq(tbl.userId, user.id))
       .run();
     isRecord = true;
   }
 
   const top = await db
     .select({
-      userId: olivierScores.userId,
-      name: olivierScores.name,
-      score: olivierScores.score,
-      rankTitle: olivierScores.rankTitle,
-      cubes: olivierScores.cubes,
+      userId: tbl.userId,
+      name: tbl.name,
+      score: tbl.score,
+      rankTitle: tbl.rankTitle,
+      cubes: tbl.cubes,
     })
-    .from(olivierScores)
-    .orderBy(desc(olivierScores.score))
+    .from(tbl)
+    .orderBy(desc(tbl.score))
     .limit(20)
     .all();
 
   return {
+    recipe,
     isRecord,
     best: Math.max(score, existing?.score ?? 0),
     top,

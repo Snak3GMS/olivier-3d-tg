@@ -9,6 +9,7 @@ import {
   buildKitchenEnvironment,
   createCatPaw,
   createChefKnife,
+  createCorkBonus,
   createCrystalBowl,
   createGarnishMesh,
   createGrater,
@@ -173,6 +174,9 @@ const catPaw = createCatPaw();
 catPaw.visible = false;
 scene.add(catPaw);
 
+const corkBonus = createCorkBonus();
+scene.add(corkBonus);
+
 const mayoPack = createMayoPack();
 mayoPack.group.visible = false;
 scene.add(mayoPack.group);
@@ -287,6 +291,13 @@ let grandmaEffectTimer = 0;
 let grandmaCalledThisRun = false;
 let grandmaRingInterval = null;
 let grandmaExpireTimer = null;
+let corkActive = false;
+let corkState = 'idle'; // idle | fly | hover | fall
+let corkTime = 0;
+let corkShownThisRun = false;
+const corkStartPos = new THREE.Vector3(1.9, 1.05, -0.55);
+const corkHoverPos = new THREE.Vector3(0.0, 2.02, -0.32);
+const corkVel = new THREE.Vector3();
 
 function wipeWindowAt(uv) {
   const wg = env.windowGlass;
@@ -301,6 +312,42 @@ function wipeWindowAt(uv) {
   wg.ctx.fill();
   wg.ctx.restore();
   wg.tex.needsUpdate = true;
+}
+
+function clearCorkBonus() {
+  corkActive = false;
+  corkState = 'idle';
+  corkTime = 0;
+  corkBonus.visible = false;
+}
+
+function spawnCorkBonus() {
+  if (corkShownThisRun || !['MAYO', 'STIR'].includes(state.phase)) return;
+  corkShownThisRun = true;
+  corkActive = true;
+  corkState = 'fly';
+  corkTime = 0;
+  corkBonus.visible = true;
+  corkBonus.position.copy(corkStartPos);
+  corkBonus.rotation.set(0, 0, 0);
+  sfx.playCorkPop();
+  spawnSparks(corkStartPos, 0xfff9ec, 14, 2.9);
+  spawnSparks(corkStartPos, 0xf6c453, 8, 2.2);
+  if (dom.grandmaCard.classList.contains('hidden')) {
+    showToast(t('toast_cork'), false, 2800);
+  }
+}
+
+function catchCorkBonus() {
+  if (!corkActive || corkState === 'fall') return;
+  const hitPos = corkBonus.position.clone();
+  clearCorkBonus();
+  sfx.playGlassClink();
+  sfx.playCheckpoint(5);
+  flashScreen('gold');
+  addScore(500, t('pop_cork_catch'), hitPos);
+  spawnSparks(hitPos, 0xf6c453, 20, 3.6);
+  spawnSparks(hitPos, 0xfff9ec, 12, 2.8);
 }
 
 function stopGrandmaCall() {
@@ -463,6 +510,8 @@ function clearDynamicScene() {
   woodenSpoon.visible = false;
   bullseyeGroup.visible = false;
   stopGrandmaCall();
+  clearCorkBonus();
+  corkShownThisRun = false;
   grandmaEffect = null;
   grandmaEffectTimer = 0;
   grandmaCalledThisRun = false;
@@ -486,7 +535,7 @@ function goToMenu() {
   dom.timerChip.classList.add('hidden');
   dom.scoreChip.textContent = `0 ${t('pts')}`;
   showOnlyPanel(dom.titlePanel);
-  refreshMiniLeaderboards();
+  refreshMiniLeaderboards(state.recipe);
   try { tg?.BackButton?.hide(); } catch {}
 }
 
@@ -943,6 +992,9 @@ function enterMayoStage() {
   if (!grandmaCalledThisRun) {
     schedule(() => startGrandmaCall(), 900);
   }
+  if (!corkShownThisRun) {
+    schedule(() => spawnCorkBonus(), 1800);
+  }
 }
 
 function addMayoAtBowlLocal(lx, lz) {
@@ -1022,6 +1074,9 @@ function enterStirStage() {
   dom.rpmStatusEl.textContent = t('rpm_default');
   if (!grandmaCalledThisRun) {
     schedule(() => startGrandmaCall(), 800);
+  }
+  if (!corkShownThisRun) {
+    schedule(() => spawnCorkBonus(), 1200);
   }
   dom.stageHintEl.textContent = state.recipe === 'shuba' ? t('hint_stir_shuba') : t('hint_stir_olivier');
   state.mixProgress = 0; state.stirRpm = 0;
@@ -1142,6 +1197,7 @@ function finishRun(failReason = null) {
   mayoCheckpoints.forEach((cp) => (cp.mesh.visible = false));
   woodenSpoon.visible = false; bullseyeGroup.visible = false; grater.visible = false;
   stopGrandmaCall();
+  clearCorkBonus();
   grandmaEffect = null;
   grandmaEffectTimer = 0;
   dom.rpmWrapEl.classList.add('hidden');
@@ -1201,7 +1257,7 @@ function finishRun(failReason = null) {
   dom.stMayoEl.textContent = `${pct}%`;
   showOnlyPanel(dom.finalePanel);
   renderMiniLeaderboards();
-  saveScoreToLeaderboard(state.score, tRu(titleKey), bowlCubes.length, (s) => showToast(t('toast_new_record', { s }))).finally(() => refreshMiniLeaderboards());
+  saveScoreToLeaderboard(state.score, tRu(titleKey), bowlCubes.length, (s) => showToast(t('toast_new_record', { s })), state.recipe).finally(() => refreshMiniLeaderboards(state.recipe));
 }
 
 // ---------- Pointer Controls ----------
@@ -1218,6 +1274,17 @@ dom.canvas.addEventListener('pointerdown', (e) => {
   pointerDown = true; downPos = { x: e.clientX, y: e.clientY }; lastPointerX = e.clientX;
   updateNDC(e.clientX, e.clientY);
   raycaster.setFromCamera(pointerNDC, camera);
+
+  // Catch bonus golden champagne cork first so it always feels instant & generous!
+  if (corkActive && corkState !== 'fall' && corkBonus.visible) {
+    const corkScreen = corkBonus.position.clone().project(camera);
+    const cx = (corkScreen.x * 0.5 + 0.5) * window.innerWidth;
+    const cy = (-corkScreen.y * 0.5 + 0.5) * window.innerHeight;
+    if (raycaster.intersectObject(corkBonus, true).length > 0 || Math.hypot(e.clientX - cx, e.clientY - cy) < 68) {
+      catchCorkBonus();
+      return;
+    }
+  }
 
   // Interactive kitchen props & Easter eggs (unique sound for each!)
   if (state.phase === 'TITLE' || state.phase === 'FINALE' || state.phase === 'CHOP') {
@@ -1418,7 +1485,6 @@ dom.grandmaAnswerBtn.addEventListener('click', triggerGrandmaCall);
 dom.grandmaDismissBtn.addEventListener('click', stopGrandmaCall);
 dom.menuBtn.addEventListener('click', goToMenu);
 applyI18n();
-refreshMiniLeaderboards();
 dom.recipeOlivierBtn.addEventListener('click', () => setRecipeUI('olivier'));
 dom.recipeShubaBtn.addEventListener('click', () => setRecipeUI('shuba'));
 dom.sweepBtn.addEventListener('click', executeSweepToBowl);
@@ -1429,10 +1495,12 @@ dom.finaleEndlessBtn.addEventListener('click', () => startNewGame({ endless: tru
 dom.finishMayoBtn.addEventListener('click', () => completeMayoStage(false));
 dom.dropGarnishBtn.addEventListener('click', () => { sfx.init(); triggerGarnishDrop(); });
 dom.muteBtn.addEventListener('click', () => { dom.muteBtn.textContent = sfx.toggleMute() ? '🔇' : '🔊'; });
-dom.openLbBtn.addEventListener('click', () => { sfx.init(); openLeaderboardModal(); });
-dom.titleLbMini.addEventListener('click', () => { sfx.init(); openLeaderboardModal(); });
-dom.finaleLbBtn.addEventListener('click', openLeaderboardModal);
-dom.finaleLbMini.addEventListener('click', openLeaderboardModal);
+dom.openLbBtn.addEventListener('click', () => { sfx.init(); openLeaderboardModal(state.recipe); });
+dom.titleLbMini.addEventListener('click', () => { sfx.init(); openLeaderboardModal(state.recipe); });
+dom.finaleLbBtn.addEventListener('click', () => openLeaderboardModal(state.recipe));
+dom.finaleLbMini.addEventListener('click', () => openLeaderboardModal(state.recipe));
+dom.lbTabOlivier.addEventListener('click', () => openLeaderboardModal('olivier'));
+dom.lbTabShuba.addEventListener('click', () => openLeaderboardModal('shuba'));
 dom.closeLbBtn.addEventListener('click', () => dom.lbModal.classList.add('hidden'));
 dom.toggleViewBtn.addEventListener('click', () => {
   state.verdictMinimized = !state.verdictMinimized;
@@ -1565,6 +1633,36 @@ function animate() {
   if (treeShake > 0.001 && env.kenneyTree) {
     treeShake = Math.max(0, treeShake - dt * 2.0);
     env.kenneyTree.rotation.z = Math.sin(treeShake * Math.PI * 7) * 0.055 * treeShake;
+  }
+  if (corkActive && corkBonus.visible) {
+    corkTime += dt;
+    const ring = corkBonus.getObjectByName('corkRing');
+    const halo = corkBonus.getObjectByName('corkHalo');
+    if (ring) { ring.rotation.x += dt * 3.4; ring.rotation.y += dt * 2.6; }
+    if (halo) halo.material.opacity = 0.48 + 0.2 * Math.sin(elapsed * 9);
+    if (corkState === 'fly') {
+      const k = Math.min(1, corkTime / 0.52);
+      const ease = 1 - Math.pow(1 - k, 3);
+      corkBonus.position.lerpVectors(corkStartPos, corkHoverPos, ease);
+      corkBonus.position.y += Math.sin(k * Math.PI) * 0.72;
+      corkBonus.rotation.z = k * Math.PI * 2;
+      if (k >= 1) { corkState = 'hover'; corkTime = 0; }
+    } else if (corkState === 'hover') {
+      corkBonus.position.x = corkHoverPos.x + Math.sin(corkTime * 2.6) * 0.55;
+      corkBonus.position.y = corkHoverPos.y + Math.sin(corkTime * 4.8) * 0.16;
+      corkBonus.rotation.z += dt * 2.2;
+      corkBonus.rotation.y += dt * 1.8;
+      if (corkTime >= 3.8) {
+        corkState = 'fall';
+        corkTime = 0;
+        corkVel.set(-1.6, 1.4, 0.5);
+      }
+    } else if (corkState === 'fall') {
+      corkVel.y -= 7.8 * dt;
+      corkBonus.position.addScaledVector(corkVel, dt);
+      corkBonus.rotation.z += dt * 6;
+      if (corkBonus.position.y < -1.5) clearCorkBonus();
+    }
   }
   if (snowFlurry > 0) snowFlurry = Math.max(0, snowFlurry - dt);
   if (grandmaEffectTimer > 0) {
