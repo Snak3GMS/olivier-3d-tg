@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { saveScoreToLeaderboard, shareScore, tg } from './api.js';
 import { sfx } from './audio.js';
-import { t, toggleLang } from './i18n.js';
+import { t, tRu, toggleLang } from './i18n.js';
 import {
   buildKitchenEnvironment,
   createCatPaw,
@@ -348,7 +348,7 @@ function triggerGrandmaCall() {
       state.peasCaught = Math.min(state.peasGoal - 1, state.peasCaught + 6);
       dom.stageBadgeEl.textContent = `${state.peasCaught} / ${state.peasGoal}`;
       dom.stageMeterEl.style.width = `${Math.min(100, (state.peasCaught / state.peasGoal) * 100)}%`;
-      addScore(180, '+6 горошка!', bowl.group.position);
+      addScore(180, t('pop_grandma_peas'), bowl.group.position);
     } else if (state.phase === 'MAYO') {
       state.mayoPercent = Math.max(state.mayoPercent, Math.min(67, state.mayoPercent + 12));
       dom.stageMeterEl.style.width = `${Math.min(100, (state.mayoPercent / 115) * 100)}%`;
@@ -357,7 +357,7 @@ function triggerGrandmaCall() {
         dom.stageActionsEl.style.display = 'flex';
         dom.finishMayoBtn.classList.remove('hidden');
       }
-      addScore(180, '+12% мазика!', bowl.group.position);
+      addScore(180, t('pop_grandma_mayo'), bowl.group.position);
     } else {
       state.mixProgress = Math.min(99, state.mixProgress + 22);
       dom.stageMeterEl.style.width = `${Math.round(state.mixProgress)}%`;
@@ -382,7 +382,7 @@ function clearPendingTimers() {
 
 function addScore(points, label = null, worldPos = null) {
   state.score = Math.max(0, Math.round(state.score + points));
-  dom.scoreChip.textContent = `${state.score} очк.`;
+  dom.scoreChip.textContent = `${state.score} ${t('pts')}`;
   if (label) spawnPopup(label, worldPos, camera, points < 0 ? '#E84855' : '#F6C453');
 }
 
@@ -482,7 +482,7 @@ function goToMenu() {
   dom.menuBtn.classList.add('hidden');
   dom.livesChip.classList.add('hidden');
   dom.timerChip.classList.add('hidden');
-  dom.scoreChip.textContent = '0 очк.';
+  dom.scoreChip.textContent = `0 ${t('pts')}`;
   showOnlyPanel(dom.titlePanel);
   try { tg?.BackButton?.hide(); } catch {}
 }
@@ -532,7 +532,7 @@ function startNewGame(opts = {}) {
     verdictMinimized: false,
   });
 
-  dom.scoreChip.textContent = `${state.score} очк.`;
+  dom.scoreChip.textContent = `${state.score} ${t('pts')}`;
   dom.menuBtn.classList.remove('hidden');
   dom.livesChip.classList.toggle('hidden', !!state.endless);
   dom.timerChip.classList.remove('hidden');
@@ -607,7 +607,7 @@ function spawnNextChopItem() {
 
   const item = queue[state.chopIdx];
   state.currentItem = item;
-  dom.stageTitleEl.textContent = item.title;
+  dom.stageTitleEl.textContent = t(item.titleKey);
   dom.stageMeterEl.style.width = '0%';
   dom.stageBadgeEl.classList.toggle('alert', !!item.saboteur);
 
@@ -619,8 +619,8 @@ function spawnNextChopItem() {
     scene.add(mesh);
     state.currentSaboteurMesh = mesh;
     state.saboteurFuse = 3.0;
-    dom.stageBadgeEl.textContent = '⏱ 3.0с';
-    dom.stageHintEl.textContent = 'Смахни свайпом с доски! Не руби — иначе −1 ❤️!';
+    dom.stageBadgeEl.textContent = `⏱ 3.0${t('sec_unit')}`;
+    dom.stageHintEl.textContent = t('hint_saboteur');
     sfx.haptic('warning');
   } else if (item.grate) {
     cutGuide.visible = false;
@@ -634,19 +634,19 @@ function spawnNextChopItem() {
     state.currentGrateMesh = mesh;
     state.grateProgress = 0;
     state.grateStroke = 0;
-    dom.stageBadgeEl.textContent = 'Тёрка 0%';
-    dom.stageHintEl.textContent = 'Тапай, чтобы натереть ровный слой на тёрке!';
+    dom.stageBadgeEl.textContent = t('grate_badge', { pct: 0 });
+    dom.stageHintEl.textContent = t('hint_grate');
   } else {
     knife.wrapper.visible = true;
     const sliceable = createSliceableIngredient(item.type);
     sliceable.root.position.set(-2.3, 0.36, 1.45);
     scene.add(sliceable.root);
     state.currentSliceable = sliceable;
-    dom.stageBadgeEl.textContent = `Комбо ×${state.combo}`;
-    dom.stageHintEl.textContent = 'Зажми → наведи на золотую линию → отпусти!';
+    dom.stageBadgeEl.textContent = t('combo_badge', { n: state.combo });
+    dom.stageHintEl.textContent = t('hint_chop');
     updateCutGuidePosition();
   }
-  showToast(item.toast, !!item.saboteur);
+  showToast(t(item.toastKey), !!item.saboteur);
 }
 
 function spawnSaladCubeAt(item, worldX, worldZ, scale = 1.0, forceAlt = false) {
@@ -699,12 +699,12 @@ function performSpatialChop(strikeX, strikeZ = 1.45) {
     state.combo = 1;
     state.knifeTargetX = THREE.MathUtils.clamp(strikeX, -0.8, 0.8);
     state.knifeSwing = 1.0;
-    addScore(-250, 'ДИВЕРСИЯ! -250', state.currentSaboteurMesh.position);
+    addScore(-250, t('pop_sabotage_chop'), state.currentSaboteurMesh.position);
     spawnSparks(state.currentSaboteurMesh.position, 0xe84855, 12, 3.2);
     scene.remove(state.currentSaboteurMesh);
     state.currentSaboteurMesh = null;
     state.currentItem = null;
-    loseLife('Ты порубил диверсию в салат! −1 ❤️');
+    loseLife(t('life_sabotage_chop'));
     if (state.lives > 0 || state.endless) { state.chopIdx++; schedule(spawnNextChopItem, 420); }
     return;
   }
@@ -734,14 +734,14 @@ function performSpatialChop(strikeX, strikeZ = 1.45) {
 
   if (!hitChunk || nearestDist > Math.max(0.14, sliceable.sliceWidth * 2.1)) {
     state.combo = 1;
-    dom.stageBadgeEl.textContent = 'Комбо ×1';
+    dom.stageBadgeEl.textContent = t('combo_badge', { n: 1 });
     sfx.playWoodMiss();
     const scar = new THREE.Mesh(scarGeo, scarMat);
     scar.position.set(THREE.MathUtils.clamp(clampedX, -1.65, 1.65), 0.132, 1.45);
     scene.add(scar);
     boardScars.push(scar);
     if (boardScars.length > 10) scene.remove(boardScars.shift());
-    addScore(-25, 'По пустой доске! -25', new THREE.Vector3(clampedX, 0.35, 1.45));
+    addScore(-25, t('pop_board_miss'), new THREE.Vector3(clampedX, 0.35, 1.45));
     return;
   }
 
@@ -761,8 +761,8 @@ function performSpatialChop(strikeX, strikeZ = 1.45) {
     sfx.playChop(state.combo);
     sfx.playCheckpoint(state.combo);
     const pts = 95 * state.combo;
-    dom.stageBadgeEl.textContent = `Комбо ×${state.combo}`;
-    addScore(pts, `ИДЕАЛ 5 ММ! +${pts}`, new THREE.Vector3(clampedX, 0.45, 1.45));
+    dom.stageBadgeEl.textContent = t('combo_badge', { n: state.combo });
+    addScore(pts, t('pop_perfect_cut', { pts }), new THREE.Vector3(clampedX, 0.45, 1.45));
     spawnSparks(new THREE.Vector3(clampedX, 0.38, 1.45), 0xf6c453, 7, 2.4);
   } else if (leftCount >= 6 && rightCount >= 6) {
     for (let i = 0; i < slices.length; i++) {
@@ -773,14 +773,14 @@ function performSpatialChop(strikeX, strikeZ = 1.45) {
     sfx.playChop(state.combo);
     spawnSaladCubeAt(item, clampedX, 1.45, 0.85, slices[nearestIdx].hasYolk);
     spawnSaladCubeAt(item, clampedX, 1.45, 0.85, false);
-    addScore(55, 'Разрез пополам! +55', new THREE.Vector3(clampedX, 0.45, 1.45));
+    addScore(55, t('pop_half_cut'), new THREE.Vector3(clampedX, 0.45, 1.45));
   } else {
     const shaveLeft = leftCount <= rightCount;
     detachSliceRange(sliceable, item, shaveLeft ? hitChunk.start : nearestIdx, shaveLeft ? nearestIdx : hitChunk.end, 1.42);
     state.combo = 1;
-    dom.stageBadgeEl.textContent = 'Комбо ×1';
+    dom.stageBadgeEl.textContent = t('combo_badge', { n: 1 });
     sfx.playChop(1);
-    addScore(20, 'Крупновато! +20', new THREE.Vector3(clampedX, 0.45, 1.45));
+    addScore(20, t('pop_rough_cut'), new THREE.Vector3(clampedX, 0.45, 1.45));
   }
 
   if (state.combo > wasCombo) { state.hitStop = 0.06; flashScreen('gold'); showCombo(state.combo); }
@@ -792,8 +792,8 @@ function performSpatialChop(strikeX, strikeZ = 1.45) {
     scene.remove(sliceable.root);
     state.currentSliceable = null;
     state.awaitingSweep = true;
-    dom.stageHintEl.textContent = 'Тапни или нажми кнопку, чтобы сгрести кубики в салатник!';
-    dom.stageBadgeEl.textContent = '⬆️ В тазик!';
+    dom.stageHintEl.textContent = t('hint_sweep_cubes');
+    dom.stageBadgeEl.textContent = t('to_bowl_badge');
     dom.stageActionsEl.style.display = 'flex';
     dom.sweepBtn.classList.remove('hidden');
   } else {
@@ -808,8 +808,8 @@ function performGrateStroke() {
   state.grateStroke = 1.0;
   sfx.playGrate();
   for (let i = 0; i < 4; i++) spawnSaladCubeAt(item, (Math.random() - 0.5) * 0.55, 1.68 + (Math.random() - 0.5) * 0.25, 0.56, false);
-  addScore(45, '+45 Тёрка!', new THREE.Vector3(0, 0.85, 1.75));
-  dom.stageBadgeEl.textContent = `Тёрка ${Math.round(state.grateProgress)}%`;
+  addScore(45, t('pop_grate'), new THREE.Vector3(0, 0.85, 1.75));
+  dom.stageBadgeEl.textContent = t('grate_badge', { pct: Math.round(state.grateProgress) });
   dom.stageMeterEl.style.width = `${Math.round(state.grateProgress)}%`;
   state.currentGrateMesh.scale.setScalar(Math.max(0.26, 0.84 * (1 - state.grateProgress / 115)));
 
@@ -818,8 +818,8 @@ function performGrateStroke() {
     state.currentGrateMesh = null;
     grater.visible = false;
     state.awaitingSweep = true;
-    dom.stageHintEl.textContent = 'Натёрто! Сгреби ровный слой в салатник!';
-    dom.stageBadgeEl.textContent = '⬆️ В тазик!';
+    dom.stageHintEl.textContent = t('hint_sweep_grated');
+    dom.stageBadgeEl.textContent = t('to_bowl_badge');
     dom.stageActionsEl.style.display = 'flex';
     dom.sweepBtn.classList.remove('hidden');
   }
@@ -844,7 +844,7 @@ function executeSweepToBowl() {
       if (prog >= 1) clearInterval(iv);
     }, 16);
   }
-  addScore(45, 'В салатник! +45', new THREE.Vector3(0, 0.55, 0.6));
+  addScore(45, t('pop_sweep'), new THREE.Vector3(0, 0.55, 0.6));
   state.chopIdx++;
   schedule(spawnNextChopItem, 680);
 }
@@ -856,7 +856,7 @@ function yeetSaboteur(dirSign = 1) {
   const flyingMesh = state.currentSaboteurMesh;
   state.currentSaboteurMesh = null;
   state.currentItem = null;
-  addScore(350, 'СМАХНУЛ ДИВЕРСИЮ! +350', flyingMesh.position);
+  addScore(350, t('pop_yeet'), flyingMesh.position);
   spawnSparks(flyingMesh.position, 0x6bcb77, 14, 3.4);
   const vel = new THREE.Vector3(dirSign * 5.2, 5.0, -3.2);
   const iv = setInterval(() => {
@@ -875,15 +875,15 @@ function enterPeasStage() {
   updateStepDots(2);
   showOnlyPanel(dom.playPanel);
   dom.stageBadgeEl.classList.remove('alert');
-  dom.stageTitleEl.textContent = state.recipe === 'shuba' ? 'Посыпка слоёв' : 'Мозговой горошек';
+  dom.stageTitleEl.textContent = state.recipe === 'shuba' ? t('stage_peas_shuba') : t('stage_peas_olivier');
   dom.stageBadgeEl.textContent = `0 / ${state.peasGoal}`;
   dom.stageMeterEl.style.width = '0%';
-  dom.stageHintEl.textContent = 'Зажми и веди банку над салатником! Лапу Барсика бей прямо в 3D!';
+  dom.stageHintEl.textContent = t('hint_peas');
   peaCan.visible = true;
   peaCan.position.set(0, 2.16, -0.85);
   state.canX = 0; state.canTargetX = 0; state.isPouringPeas = false;
   state.peasCaught = 0; state.peasSpilled = 0; state.catWave = 0; state.catActive = false;
-  showToast('Зажми экран, чтобы сыпать горошек!');
+  showToast(t('toast_peas'));
   if (!grandmaCalledThisRun) {
     schedule(() => startGrandmaCall(), 1400);
   }
@@ -901,7 +901,7 @@ function spawnCatAttack() {
   catPaw.rotation.y = state.catSide * 0.25;
   catPaw.rotation.z = state.catSide * 0.18;
   sfx.playMeow(false);
-  showToast('Кот Барсик! Тапни прямо по лапе за 2 сек!', true);
+  showToast(t('toast_cat_attack'), true);
 }
 
 function shooCatPaw() {
@@ -911,7 +911,7 @@ function shooCatPaw() {
   state.catsShooed++;
   sfx.playMeow(true);
   sfx.playCheckpoint(2);
-  addScore(320, 'Брысь, Барсик! +320', catPaw.position);
+  addScore(320, t('pop_cat_shoo'), catPaw.position);
   spawnSparks(catPaw.position, 0xf6c453, 14, 3.0);
 }
 
@@ -926,16 +926,16 @@ function enterMayoStage() {
   showOnlyPanel(dom.playPanel);
   dom.gostZoneEl.classList.remove('hidden');
   dom.stageBadgeEl.classList.remove('alert');
-  dom.stageTitleEl.textContent = 'Провансаль 67%';
+  dom.stageTitleEl.textContent = t('stage_mayo');
   dom.stageBadgeEl.textContent = '0% • 0/8';
   dom.stageMeterEl.style.width = '0%';
-  dom.stageHintEl.textContent = 'Собери 8 золотых колец и остановись в зелёной зоне (64–74%)!';
+  dom.stageHintEl.textContent = t('hint_mayo');
   state.mayoPercent = 0; state.mayoCheckpointsHit = 0;
   mayoCheckpoints.forEach((cp) => { cp.hit = false; cp.mesh.visible = true; cp.mesh.material.color.setHex(0xf6c453); cp.mesh.scale.setScalar(1); });
   mayoPack.group.visible = true;
   mayoPack.group.position.set(0, 1.46, -0.85);
   state.mayoTargetPos.set(0, 1.46, -0.85);
-  showToast('Веди Провансаль по золотым кольцам!');
+  showToast(t('toast_mayo'));
   if (!grandmaCalledThisRun) {
     schedule(() => startGrandmaCall(), 900);
   }
@@ -962,8 +962,8 @@ function addMayoAtBowlLocal(lx, lz) {
         sfx.playCheckpoint(state.mayoCheckpointsHit);
         const w = cp.pos.clone().add(bowl.group.position);
         spawnSparks(w, 0x6bcb77, 7, 2.2);
-        addScore(80, `Кольцо ${state.mayoCheckpointsHit}/8 +80`, w);
-        if (state.mayoCheckpointsHit === 8) addScore(300, 'УЗОР ШЕФА! +300', bowl.group.position);
+        addScore(80, t('pop_mayo_ring', { n: state.mayoCheckpointsHit }), w);
+        if (state.mayoCheckpointsHit === 8) addScore(300, t('pop_mayo_pattern'), bowl.group.position);
       }
     }
   }
@@ -991,16 +991,16 @@ function completeMayoStage(overfilled = false) {
   dom.stageActionsEl.style.display = 'none';
   dom.stageBadgeEl.classList.remove('alert');
   if (overfilled) {
-    addScore(-200, 'ПЕРЕБОР МАЗИКА! -200', bowl.group.position);
-    loseLife('Тазик утонул в майонезе (>98%)! −1 ❤️');
+    addScore(-200, t('pop_mayo_over'), bowl.group.position);
+    loseLife(t('life_mayo_over'));
     if (state.lives <= 0 && !state.endless) return;
   } else if (pct >= 64 && pct <= 74) {
     sfx.playBowlToss();
-    addScore(750, `СНАЙПЕР 67%! (${pct}%) +750`, bowl.group.position);
+    addScore(750, t('pop_mayo_sniper', { pct }), bowl.group.position);
   } else if (pct >= 54 && pct <= 84) {
-    addScore(400, `Почти в цель (${pct}%) +400`, bowl.group.position);
+    addScore(400, t('pop_mayo_close', { pct }), bowl.group.position);
   } else {
-    addScore(180, `Суховато (${pct}%) +180`, bowl.group.position);
+    addScore(180, t('pop_mayo_dry', { pct }), bowl.group.position);
   }
   enterStirStage();
 }
@@ -1011,20 +1011,19 @@ function enterStirStage() {
   updateStepDots(4);
   showOnlyPanel(dom.playPanel);
   dom.rpmWrapEl.classList.remove('hidden');
-  dom.stageTitleEl.textContent = state.recipe === 'shuba' ? 'Утрамбовка слоёв' : 'Замес по тахометру';
+  dom.stageTitleEl.textContent = state.recipe === 'shuba' ? t('stage_stir_shuba') : t('stage_stir_olivier');
   dom.stageBadgeEl.textContent = '0%';
   dom.stageMeterEl.style.width = '0%';
   dom.rpmFillEl.style.width = '0%';
+  dom.rpmStatusEl.textContent = t('rpm_default');
   if (!grandmaCalledThisRun) {
     schedule(() => startGrandmaCall(), 800);
   }
-  dom.stageHintEl.textContent = state.recipe === 'shuba'
-    ? 'Крути по кругу, чтобы выровнять свекольную шубу!'
-    : 'Крути ложку в зелёной зоне! В красной кубики вылетают!';
+  dom.stageHintEl.textContent = state.recipe === 'shuba' ? t('hint_stir_shuba') : t('hint_stir_olivier');
   state.mixProgress = 0; state.stirRpm = 0;
   woodenSpoon.visible = true;
   bowl.mound.visible = state.recipe !== 'shuba';
-  showToast('Держи обороты в зелёной зоне!');
+  showToast(t('toast_stir'));
 }
 
 function advanceStir(deltaAmount) {
@@ -1037,7 +1036,7 @@ function advanceStir(deltaAmount) {
 
   if (inSweet) {
     state.stirBonusAcc += deltaAmount;
-    if (state.stirBonusAcc >= 0.45) { state.stirBonusAcc = 0; addScore(35, 'ТУРБО +35', bowl.group.position); }
+    if (state.stirBonusAcc >= 0.45) { state.stirBonusAcc = 0; addScore(35, t('pop_turbo'), bowl.group.position); }
   }
   if (overspeed && state.stirSpillCooldown <= 0 && bowlCubes.length > 0 && state.recipe !== 'shuba') {
     state.stirSpillCooldown = 0.34;
@@ -1050,7 +1049,7 @@ function advanceStir(deltaAmount) {
     scene.add(item.mesh);
     const ang = Math.random() * Math.PI * 2;
     flungCubes.push({ mesh: item.mesh, vel: new THREE.Vector3(Math.cos(ang) * 3.1, 2.8 + Math.random() * 1.4, Math.sin(ang) * 3.1) });
-    addScore(-50, 'ВЫЛЕТЕЛ КУБИК! -50', bowl.group.position);
+    addScore(-50, t('pop_spilled_cube'), bowl.group.position);
   }
 
   const pct = Math.round(state.mixProgress);
@@ -1065,7 +1064,7 @@ function advanceStir(deltaAmount) {
     woodenSpoon.visible = false;
     stopGrandmaCall();
     dom.rpmWrapEl.classList.add('hidden');
-    addScore(500, 'ЗАМЕС 100%! +500', bowl.group.position);
+    addScore(500, t('pop_stir_done'), bowl.group.position);
     sfx.playBowlToss();
     enterGarnishStage();
   }
@@ -1080,7 +1079,7 @@ function enterGarnishStage() {
   state.garnishIdx = 0; state.garnishBullseyes = 0;
   bullseyeGroup.visible = true;
   spawnNextGarnishDropper();
-  showToast('Бросай украшение в золотое кольцо!');
+  showToast(t('toast_garnish'));
 }
 
 function spawnNextGarnishDropper() {
@@ -1088,7 +1087,10 @@ function spawnNextGarnishDropper() {
   if (state.garnishIdx >= GARNISH_QUEUE.length) {
     bullseyeGroup.visible = false;
     hideBeam();
-    if (!state.endless && state.timeLeft > 0) addScore(Math.ceil(state.timeLeft) * 45, `БОНУС ВРЕМЕНИ +${Math.ceil(state.timeLeft) * 45}!`, bowl.group.position);
+    if (!state.endless && state.timeLeft > 0) {
+      const bonus = Math.ceil(state.timeLeft) * 45;
+      addScore(bonus, t('pop_time_bonus', { pts: bonus }), bowl.group.position);
+    }
     finishRun(null);
     return;
   }
@@ -1098,7 +1100,7 @@ function spawnNextGarnishDropper() {
   scene.add(mesh);
   bullseyeGroup.position.set(def.spot.x, 0.94, def.spot.z);
   dom.garnishCountEl.textContent = `${state.garnishIdx + 1} / ${GARNISH_QUEUE.length}`;
-  dom.garnishLabelEl.textContent = def.label;
+  dom.garnishLabelEl.textContent = t(def.labelKey);
   dom.dropGarnishBtn.disabled = false;
   state.activeGarnish = { mesh, kind: def.kind, dropping: false, phase: -Math.PI / 2, speed: def.speed, velY: 0, targetSpot: def.spot.clone() };
 }
@@ -1144,35 +1146,36 @@ function finishRun(failReason = null) {
     sfx.playChimes();
     spawnFinaleConfetti();
     addScore(500);
-    showToast(`Салат №${state.saladsCompleted} готов! +500 — следующий!`, false, 2200);
+    showToast(t('toast_endless_next', { n: state.saladsCompleted }), false, 2200);
     schedule(() => { if (state.endless) startNewGame({ keepScore: true, endless: true }); }, 1500);
     return;
   }
 
   const pct = Math.round(state.mayoPercent);
   const accPct = state.totalChops > 0 ? Math.round((state.accurateChops / state.totalChops) * 100) : 0;
-  let grade = 'Ранг A • Мастер застолья';
-  let title = state.recipe === 'shuba' ? 'Шеф Селёдки под Шубой' : 'Магистр Шинковки 5 мм';
-  let quote = state.recipe === 'shuba' ? 'Сочная свёкла и ровные слои — как у бабушки!' : 'Кубик к кубику — идеальный новогодний салат!';
+  let gradeKey = 'grade_a';
+  let titleKey = state.recipe === 'shuba' ? 'title_a_shuba' : 'title_a_olivier';
+  let quoteKey = state.recipe === 'shuba' ? 'quote_a_shuba' : 'quote_a_olivier';
 
   if (failReason === 'hearts') {
-    sfx.playPenalty(); grade = 'Провал • 0 ❤️'; title = 'Отстранён от Новогоднего Стола'; quote = 'Слишком много ошибок — попробуй реванш!';
+    sfx.playPenalty(); gradeKey = 'grade_fail'; titleKey = 'title_fail'; quoteKey = 'quote_fail';
   } else if (failReason === 'time') {
-    sfx.playChimes(); grade = 'Куранты 00:00'; title = 'Не Успел до Боя Курантов'; quote = 'Гости уже чокаются — ускорь нарезку!';
+    sfx.playChimes(); gradeKey = 'grade_time'; titleKey = 'title_time'; quoteKey = 'quote_time';
   } else {
     sfx.playChimes(); spawnFinaleConfetti();
-    if (state.score >= 6800) { grade = 'Ранг S+ • Легенда Нового Года'; title = state.recipe === 'shuba' ? 'Император Шубы' : 'Император Оливье'; }
-    else if (state.score >= 4800) { grade = 'Ранг S • Шеф-повар'; title = 'Хранитель Новогоднего Салата'; }
+    if (state.score >= 6800) { gradeKey = 'grade_splus'; titleKey = state.recipe === 'shuba' ? 'title_splus_shuba' : 'title_splus_olivier'; }
+    else if (state.score >= 4800) { gradeKey = 'grade_s'; titleKey = 'title_s'; }
   }
 
-  dom.verdictGradeEl.textContent = grade;
-  dom.verdictTitleEl.textContent = title;
-  dom.verdictQuoteEl.textContent = quote;
+  state.verdictKeys = { gradeKey, titleKey, quoteKey };
+  dom.verdictGradeEl.textContent = t(gradeKey);
+  dom.verdictTitleEl.textContent = t(titleKey);
+  dom.verdictQuoteEl.textContent = t(quoteKey);
   dom.stScoreEl.textContent = String(state.score);
   dom.stCubesEl.textContent = `${accPct}%`;
   dom.stMayoEl.textContent = `${pct}%`;
   showOnlyPanel(dom.finalePanel);
-  saveScoreToLeaderboard(state.score, title, bowlCubes.length, (s) => showToast(`Новый личный рекорд: ${s} очк.!`));
+  saveScoreToLeaderboard(state.score, tRu(titleKey), bowlCubes.length, (s) => showToast(t('toast_new_record', { s })));
 }
 
 // ---------- Pointer Controls ----------
@@ -1349,7 +1352,42 @@ try {
   tg?.BackButton?.onClick(goToMenu);
 } catch {}
 
-dom.langBtn.addEventListener('click', () => { toggleLang(); applyI18n(); });
+function refreshActiveStageUI() {
+  if (state.phase === 'CHOP' && state.currentItem) {
+    dom.stageTitleEl.textContent = t(state.currentItem.titleKey);
+    if (state.awaitingSweep) {
+      dom.stageBadgeEl.textContent = t('to_bowl_badge');
+      dom.stageHintEl.textContent = state.currentItem.grate ? t('hint_sweep_grated') : t('hint_sweep_cubes');
+    } else if (state.currentItem.saboteur) {
+      dom.stageBadgeEl.textContent = `⏱ ${state.saboteurFuse.toFixed(1)}${t('sec_unit')}`;
+      dom.stageHintEl.textContent = t('hint_saboteur');
+    } else if (state.currentItem.grate) {
+      dom.stageBadgeEl.textContent = t('grate_badge', { pct: Math.round(state.grateProgress) });
+      dom.stageHintEl.textContent = t('hint_grate');
+    } else {
+      dom.stageBadgeEl.textContent = t('combo_badge', { n: state.combo });
+      dom.stageHintEl.textContent = t('hint_chop');
+    }
+  } else if (state.phase === 'PEAS') {
+    dom.stageTitleEl.textContent = state.recipe === 'shuba' ? t('stage_peas_shuba') : t('stage_peas_olivier');
+    dom.stageHintEl.textContent = t('hint_peas');
+  } else if (state.phase === 'MAYO') {
+    dom.stageTitleEl.textContent = t('stage_mayo');
+    dom.stageHintEl.textContent = t('hint_mayo');
+  } else if (state.phase === 'STIR') {
+    dom.stageTitleEl.textContent = state.recipe === 'shuba' ? t('stage_stir_shuba') : t('stage_stir_olivier');
+    dom.stageHintEl.textContent = state.recipe === 'shuba' ? t('hint_stir_shuba') : t('hint_stir_olivier');
+    dom.rpmStatusEl.textContent = state.stirRpm > 88 ? t('rpm_fast') : state.stirRpm >= 55 ? t('rpm_turbo') : t('rpm_warm');
+  } else if (state.phase === 'GARNISH' && state.garnishIdx < GARNISH_QUEUE.length) {
+    dom.garnishLabelEl.textContent = t(GARNISH_QUEUE[state.garnishIdx].labelKey);
+  } else if (state.phase === 'FINALE' && state.verdictKeys) {
+    dom.verdictGradeEl.textContent = t(state.verdictKeys.gradeKey);
+    dom.verdictTitleEl.textContent = t(state.verdictKeys.titleKey);
+    dom.verdictQuoteEl.textContent = t(state.verdictKeys.quoteKey);
+  }
+}
+
+dom.langBtn.addEventListener('click', () => { toggleLang(); applyI18n(); refreshActiveStageUI(); });
 dom.grandmaAnswerBtn.addEventListener('click', triggerGrandmaCall);
 dom.grandmaDismissBtn.addEventListener('click', stopGrandmaCall);
 dom.menuBtn.addEventListener('click', goToMenu);
@@ -1373,7 +1411,7 @@ dom.toggleViewBtn.addEventListener('click', () => {
   dom.verdictQuoteEl.classList.toggle('hidden', state.verdictMinimized);
   dom.verdictBtnsEl.classList.toggle('hidden', state.verdictMinimized);
 });
-dom.shareBtn.addEventListener('click', () => shareScore(state.score, state.recipe === 'shuba' ? 'Селёдка под шубой' : 'Рецепт Оливье', dom.verdictTitleEl.textContent));
+dom.shareBtn.addEventListener('click', () => shareScore(state.score, state.recipe === 'shuba' ? t('title_shuba') : t('title_olivier'), dom.verdictTitleEl.textContent));
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -1577,15 +1615,15 @@ function animate() {
       m.position.x = THREE.MathUtils.lerp(m.position.x, 0, 1 - Math.exp(-10 * dt));
       m.position.y = 0.44 + Math.sin(elapsed * 8) * 0.03;
       state.saboteurFuse = Math.max(0, state.saboteurFuse - dt);
-      dom.stageBadgeEl.textContent = `⏱ ${state.saboteurFuse.toFixed(1)}с`;
+      dom.stageBadgeEl.textContent = `⏱ ${state.saboteurFuse.toFixed(1)}${t('sec_unit')}`;
       dom.stageMeterEl.style.width = `${Math.round((state.saboteurFuse / 3.0) * 100)}%`;
       const halo = m.getObjectByName('dangerHalo');
       if (halo) halo.scale.set(0.4 + 0.85 * (state.saboteurFuse / 3.0), 0.4 + 0.85 * (state.saboteurFuse / 3.0), 1);
       if (state.saboteurFuse <= 0) {
         if (state.currentItem.type === 'apple') state.appleChopped = true;
         scene.remove(m); state.currentSaboteurMesh = null; state.currentItem = null;
-        addScore(-250, 'НЕ УСПЕЛ! -250', bowl.group.position);
-        loseLife('Диверсия упала в тазик! −1 ❤️');
+        addScore(-250, t('pop_too_late'), bowl.group.position);
+        loseLife(t('life_sabotage_fell'));
         if (state.lives > 0 || state.endless) { state.chopIdx++; schedule(spawnNextChopItem, 420); }
       }
     }
@@ -1675,13 +1713,13 @@ function animate() {
         dom.stageBadgeEl.textContent = `${state.peasCaught} / ${state.peasGoal}`;
         dom.stageMeterEl.style.width = `${Math.min(100, (state.peasCaught / state.peasGoal) * 100)}%`;
         fallingPeas.splice(i, 1);
-        if (state.peasCaught >= state.peasGoal) { addScore(350, 'ВЕСЬ ГОРОШЕК! +350', bowl.group.position); enterMayoStage(); break; }
+        if (state.peasCaught >= state.peasGoal) { addScore(350, t('pop_peas_done'), bowl.group.position); enterMayoStage(); break; }
       } else if (p.mesh.position.y <= 0.14) {
         p.mesh.position.y = 0.14; p.vel.y = 0; p.vel.x = (p.mesh.position.x >= bowl.group.position.x ? 1 : -1) * (1.2 + Math.random() * 0.9);
         tablePeas.push(p); fallingPeas.splice(i, 1);
         if (tablePeas.length > 26) scene.remove(tablePeas.shift().mesh);
         state.peasSpilled++; addScore(-15);
-        if (state.peasSpilled % 12 === 0) loseLife('Рассыпал горошек по кухне! −1 ❤️');
+        if (state.peasSpilled % 12 === 0) loseLife(t('life_peas_spill'));
       }
     }
     tablePeas.forEach((tp) => { tp.mesh.position.addScaledVector(tp.vel, dt); tp.vel.multiplyScalar(Math.exp(-2.8 * dt)); });
@@ -1691,7 +1729,7 @@ function animate() {
     if (state.catActive) {
       state.catTimeLeft = Math.max(0, state.catTimeLeft - dt);
       catPaw.position.set(THREE.MathUtils.lerp(state.catSide * 1.65, bowl.group.position.x + state.catSide * 0.4, Math.min(1, (1 - state.catTimeLeft / 2.0) * 1.25)), 1.12 + Math.sin(elapsed * 11) * 0.06, -0.55);
-      if (state.catTimeLeft <= 0) { state.catActive = false; catPaw.visible = false; addScore(-250, 'Барсик! -250', bowl.group.position); loseLife('Не успел прогнать Барсика! −1 ❤️'); }
+      if (state.catTimeLeft <= 0) { state.catActive = false; catPaw.visible = false; addScore(-250, t('pop_cat_miss'), bowl.group.position); loseLife(t('life_cat_miss')); }
     }
   }
 
@@ -1716,7 +1754,7 @@ function animate() {
     state.stirRpm = Math.max(0, state.stirRpm - dt * 44);
     dom.rpmFillEl.style.width = `${Math.round(state.stirRpm)}%`;
     dom.rpmFillEl.style.background = state.stirRpm > 88 ? '#E84855' : state.stirRpm >= 55 ? '#6BCB77' : '#F6C453';
-    dom.rpmStatusEl.textContent = state.stirRpm > 88 ? '⚠️ СЛИШКОМ БЫСТРО!' : state.stirRpm >= 55 ? '🔥 ТУРБО-ЗОНА ×2.1' : 'Разгоняй до зелёной зоны';
+    dom.rpmStatusEl.textContent = state.stirRpm > 88 ? t('rpm_fast') : state.stirRpm >= 55 ? t('rpm_turbo') : t('rpm_warm');
     woodenSpoon.position.set(Math.cos(state.spoonAngle) * 0.56, 0.56, Math.sin(state.spoonAngle) * 0.56);
     woodenSpoon.rotation.set(Math.sin(state.spoonAngle) * 0.32, 0, -Math.cos(state.spoonAngle) * 0.32);
     if (state.stirRpm > 2 && state.recipe !== 'shuba') {
@@ -1750,12 +1788,12 @@ function animate() {
           const rel = g.mesh.position.clone().sub(bowl.group.position).applyAxisAngle(new THREE.Vector3(0, 1, 0), -bowl.group.rotation.y);
           rel.y = g.targetSpot.y; g.mesh.position.copy(rel); bowl.group.add(g.mesh); landedGarnishes.push(g.mesh);
           if (g.kind === 'sparkler') state.sparklerLit = true;
-          if (dBull < 0.34) { state.garnishBullseyes++; sfx.playCheckpoint(4); addScore(300, '🎯 В ЯБЛОЧКО! +300', wt); spawnSparks(wt, 0xf6c453, 14, 3.0); }
-          else { sfx.playGarnish(); addScore(120, 'На салате! +120', wt); }
+          if (dBull < 0.34) { state.garnishBullseyes++; sfx.playCheckpoint(4); addScore(300, t('pop_bullseye'), wt); spawnSparks(wt, 0xf6c453, 14, 3.0); }
+          else { sfx.playGarnish(); addScore(120, t('pop_landed'), wt); }
           state.activeGarnish = null; state.garnishIdx++; schedule(spawnNextGarnishDropper, 360);
         } else if (g.mesh.position.y <= 0.16) {
           g.mesh.position.y = 0.16; landedGarnishes.push(g.mesh); sfx.playWoodMiss();
-          addScore(-100, 'МИМО! -100', g.mesh.position);
+          addScore(-100, t('pop_garnish_miss'), g.mesh.position);
           state.activeGarnish = null; state.garnishIdx++; schedule(spawnNextGarnishDropper, 360);
         }
       }

@@ -1,5 +1,7 @@
 // src-olivier/api.js — Telegram WebApp bridge, auth persistence & serverless API.
 
+import { t } from './i18n.js';
+
 export const tg = window.Telegram?.WebApp || null;
 export let rawInitData = '';
 export let tgUser = null;
@@ -86,7 +88,7 @@ export async function saveScoreToLeaderboard(score, rankTitle, cubes, onRecord) 
 }
 
 export function shareScore(score, recipeName, rankTitle) {
-  const shareText = `Мой салат в игре «${recipeName}» набрал ${score} очк. (${rankTitle})! Попробуй перебить:`;
+  const shareText = t('share_text', { recipe: recipeName, score, rank: rankTitle });
   const appLink = 'https://t.me/YOUR_BOT_USERNAME?startapp=olivier';
   const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(appLink)}&text=${encodeURIComponent(shareText)}`;
   try {

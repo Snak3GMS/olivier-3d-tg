@@ -1,9 +1,14 @@
-// src-olivier/i18n.js — Lightweight RU / EN internationalization (i18n).
-
-import { tg } from './api.js';
+// src-olivier/i18n.js — Complete RU / EN internationalization (i18n).
 
 const DICT = {
   ru: {
+    page_title: 'Рецепт Оливье',
+    aria_menu: 'В меню',
+    aria_mute: 'Звук и музыка',
+    aria_dismiss: 'Сбросить',
+    title_view_3d: 'Осмотреть 3D салат',
+    title_gost: 'Идеал 64–74%',
+
     title_olivier: 'Рецепт Оливье',
     title_shuba: 'Селёдка под шубой',
     sub_olivier: 'Успей за 90 секунд до боя курантов: нарезай по 5 мм, сгребай в салатник и попади в 67% майонеза.',
@@ -19,15 +24,148 @@ const DICT = {
     btn_replay: '🔪 Сыграть ещё',
     btn_close: 'Закрыть',
     pts: 'очк.',
+    sec_unit: 'с',
+    combo_badge: 'Комбо ×{n}',
+    combo_pop: '×{n} комбо',
+    combo_pop_chef: '×{n} ШЕФ!',
+    endless_chip: '♾ Салат №{n}',
+    grate_badge: 'Тёрка {pct}%',
+    to_bowl_badge: '⬆️ В тазик!',
+
+    // Stage 1: Chop & grate items
+    item_potato_title: 'Варёная картошечка',
+    item_potato_toast: 'Целься по золотой линии — ровный срез 5 мм!',
+    item_carrot_title: 'Сладкая морковка',
+    item_carrot_toast: 'Можно разрубить пополам или шинковать с края!',
+    item_apple_title: 'Яблоко тёти Зины?!',
+    item_apple_toast: 'ДИВЕРСИЯ! Смахни кислое яблоко свайпом за 3 сек!',
+    item_sausage_title: 'Докторская колбаса',
+    item_sausage_toast: 'Шинкуй Докторскую точно — мимо доски сбивает комбо!',
+    item_pickle_title: 'Бочковой огурчик',
+    item_pickle_toast: 'Хрустящий огурчик — держи серию идеальных срезов!',
+    item_mandarin_title: 'Мандарин в кожуре?!',
+    item_mandarin_toast: 'Неочищенный мандарин на доске! Смахни в сторону!',
+    item_egg_title: 'Варёное яйцо',
+    item_egg_toast: 'Разрежь яйцо аккуратно — внутри золотой желток!',
+    item_herring_title: 'Филе селёдки',
+    item_herring_toast: 'Селёдка нарезается кубиком — первый слой!',
+    item_shuba_potato_title: 'Тёртый картофель',
+    item_shuba_potato_toast: 'Натри картошку на тёрке (тап по экрану)!',
+    item_shuba_apple_toast: 'ДИВЕРСИЯ! Смахни кислое яблоко в сторону!',
+    item_shuba_carrot_title: 'Тёртая морковка',
+    item_shuba_carrot_toast: 'Натри морковку ровным оранжевым слоем!',
+    item_shuba_beet_title: 'Тёртая свёкла',
+    item_shuba_beet_toast: 'Натри сочную бордовую свёклу!',
+    item_shuba_egg_title: 'Тёртое яйцо',
+    item_shuba_egg_toast: 'Воздушный финальный слой яйца сверху!',
+
+    hint_saboteur: 'Смахни свайпом с доски! Не руби — иначе −1 ❤️!',
+    hint_grate: 'Тапай, чтобы натереть ровный слой на тёрке!',
+    hint_chop: 'Зажми → наведи на золотую линию → отпусти!',
+    hint_sweep_cubes: 'Тапни или нажми кнопку, чтобы сгрести кубики в салатник!',
+    hint_sweep_grated: 'Натёрто! Сгреби ровный слой в салатник!',
+
+    pop_sabotage_chop: 'ДИВЕРСИЯ! -250',
+    life_sabotage_chop: 'Ты порубил диверсию в салат! −1 ❤️',
+    pop_board_miss: 'По пустой доске! -25',
+    pop_perfect_cut: 'ИДЕАЛ 5 ММ! +{pts}',
+    pop_half_cut: 'Разрез пополам! +55',
+    pop_rough_cut: 'Крупновато! +20',
+    pop_grate: '+45 Тёрка!',
+    pop_sweep: 'В салатник! +45',
+    pop_yeet: 'СМАХНУЛ ДИВЕРСИЮ! +350',
+    pop_too_late: 'НЕ УСПЕЛ! -250',
+    life_sabotage_fell: 'Диверсия упала в тазик! −1 ❤️',
+
+    // Stage 2: Peas
+    stage_peas_olivier: 'Мозговой горошек',
+    stage_peas_shuba: 'Посыпка слоёв',
+    hint_peas: 'Зажми и веди банку над салатником! Лапу Барсика бей прямо в 3D!',
+    toast_peas: 'Зажми экран, чтобы сыпать горошек!',
+    toast_cat_attack: 'Кот Барсик! Тапни прямо по лапе за 2 сек!',
+    pop_cat_shoo: 'Брысь, Барсик! +320',
+    pop_cat_miss: 'Барсик! -250',
+    life_cat_miss: 'Не успел прогнать Барсика! −1 ❤️',
+    pop_peas_done: 'ВЕСЬ ГОРОШЕК! +350',
+    life_peas_spill: 'Рассыпал горошек по кухне! −1 ❤️',
+    pop_grandma_peas: '+6 горошка!',
+
+    // Stage 3: Mayo
+    stage_mayo: 'Провансаль 67%',
+    hint_mayo: 'Собери 8 золотых колец и остановись в зелёной зоне (64–74%)!',
+    toast_mayo: 'Веди Провансаль по золотым кольцам!',
+    pop_mayo_ring: 'Кольцо {n}/8 +80',
+    pop_mayo_pattern: 'УЗОР ШЕФА! +300',
+    pop_mayo_over: 'ПЕРЕБОР МАЗИКА! -200',
+    life_mayo_over: 'Тазик утонул в майонезе (>98%)! −1 ❤️',
+    pop_mayo_sniper: 'СНАЙПЕР 67%! ({pct}%) +750',
+    pop_mayo_close: 'Почти в цель ({pct}%) +400',
+    pop_mayo_dry: 'Суховато ({pct}%) +180',
+    pop_grandma_mayo: '+12% мазика!',
+
+    // Stage 4: Stir
+    stage_stir_olivier: 'Замес по тахометру',
+    stage_stir_shuba: 'Утрамбовка слоёв',
+    rpm_label: 'Обороты ложки',
+    rpm_default: 'Зелёная зона = турбо',
+    rpm_fast: '⚠️ СЛИШКОМ БЫСТРО!',
+    rpm_turbo: '🔥 ТУРБО-ЗОНА ×2.1',
+    rpm_warm: 'Разгоняй до зелёной зоны',
+    hint_stir_olivier: 'Крути ложку в зелёной зоне! В красной кубики вылетают!',
+    hint_stir_shuba: 'Крути по кругу, чтобы выровнять свекольную шубу!',
+    toast_stir: 'Держи обороты в зелёной зоне!',
+    pop_turbo: 'ТУРБО +35',
+    pop_spilled_cube: 'ВЫЛЕТЕЛ КУБИК! -50',
+    pop_stir_done: 'ЗАМЕС 100%! +500',
+
+    // Stage 5: Garnish
     stage_garnish: 'Финальная подача',
     center_bonus: '🎯 в центр +300',
+    garnish_dill: '🌿 Свежий укроп',
+    garnish_caviar: '🧡 Красная икра',
+    garnish_rose: '🌸 Роза из колбасы',
+    garnish_sparkler: '🎆 Бенгальский огонь',
+    toast_garnish: 'Бросай украшение в золотое кольцо!',
+    pop_bullseye: '🎯 В ЯБЛОЧКО! +300',
+    pop_landed: 'На салате! +120',
+    pop_garnish_miss: 'МИМО! -100',
+    pop_time_bonus: 'БОНУС ВРЕМЕНИ +{pts}!',
+
+    // Finale & stats
+    toast_endless_next: 'Салат №{n} готов! +500 — следующий!',
     stat_score: 'Итог очков',
     stat_acc: 'Точность',
     stat_mayo: 'Провансаль',
+    grade_a: 'Ранг A • Мастер застолья',
+    title_a_olivier: 'Магистр Шинковки 5 мм',
+    title_a_shuba: 'Шеф Селёдки под Шубой',
+    quote_a_olivier: 'Кубик к кубику — идеальный новогодний салат!',
+    quote_a_shuba: 'Сочная свёкла и ровные слои — как у бабушки!',
+    grade_fail: 'Провал • 0 ❤️',
+    title_fail: 'Отстранён от Новогоднего Стола',
+    quote_fail: 'Слишком много ошибок — попробуй реванш!',
+    grade_time: 'Куранты 00:00',
+    title_time: 'Не Успел до Боя Курантов',
+    quote_time: 'Гости уже чокаются — ускорь нарезку!',
+    grade_splus: 'Ранг S+ • Легенда Нового Года',
+    title_splus_olivier: 'Император Оливье',
+    title_splus_shuba: 'Император Шубы',
+    grade_s: 'Ранг S • Шеф-повар',
+    title_s: 'Хранитель Новогоднего Салата',
+    toast_new_record: 'Новый личный рекорд: {s} очк.!',
+    share_text: 'Мой салат в игре «{recipe}» набрал {score} очк. ({rank})! Попробуй перебить:',
+
+    // Leaderboard
     lb_title: '🏆 Рейтинг — Рецепт Оливье',
     lb_loading: 'Загружаем лучших шефов…',
     lb_empty: 'Пока рекордов нет — стань первым шефом!',
+    lb_you: 'Вы',
+    lb_default_name: 'Шеф',
+    lb_default_rank: 'Мастер Оливье',
+    lb_default_initial: 'Ш',
     lb_local_note: 'Открыто вне Telegram — рекорд сохранится локально. Для общего рейтинга открой через @YOUR_BOT_USERNAME.',
+
+    // Easter eggs & Grandma
     toast_cat: 'Мяу! Барсик пока присматривает за колбасой…',
     toast_gift: '🎁 Сюрприз внутри — секретный рецепт бабушки!',
     toast_nut: 'Щёлк-щёлк! Щелкунчик на страже стола!',
@@ -43,6 +181,13 @@ const DICT = {
     grandma_spoon: '«Ещё ложечку мазика!» ✨',
   },
   en: {
+    page_title: 'Olivier Salad 3D',
+    aria_menu: 'Menu',
+    aria_mute: 'Sound and music',
+    aria_dismiss: 'Dismiss',
+    title_view_3d: 'Inspect 3D salad',
+    title_gost: 'Sweet spot 64–74%',
+
     title_olivier: 'Olivier Salad 3D',
     title_shuba: 'Herring Under Fur',
     sub_olivier: 'Beat the 90s countdown: slice 5 mm cubes, sweep into the bowl and hit 67% mayo.',
@@ -58,15 +203,148 @@ const DICT = {
     btn_replay: '🔪 Play again',
     btn_close: 'Close',
     pts: 'pts',
+    sec_unit: 's',
+    combo_badge: 'Combo ×{n}',
+    combo_pop: '×{n} combo',
+    combo_pop_chef: '×{n} CHEF!',
+    endless_chip: '♾ Salad #{n}',
+    grate_badge: 'Grate {pct}%',
+    to_bowl_badge: '⬆️ To bowl!',
+
+    // Stage 1: Chop & grate items
+    item_potato_title: 'Boiled potato',
+    item_potato_toast: 'Aim for the gold line — crisp 5 mm slice!',
+    item_carrot_title: 'Sweet carrot',
+    item_carrot_toast: 'Split it in half or slice from the edge!',
+    item_apple_title: 'Aunt Zina’s apple?!',
+    item_apple_toast: 'SABOTAGE! Swipe the sour apple away in 3 s!',
+    item_sausage_title: 'Doctor’s sausage',
+    item_sausage_toast: 'Slice cleanly — hitting the board breaks combo!',
+    item_pickle_title: 'Crunchy pickle',
+    item_pickle_toast: 'Keep your streak of clean 5 mm slices!',
+    item_mandarin_title: 'Unpeeled mandarin?!',
+    item_mandarin_toast: 'Unpeeled mandarin on the board! Swipe it off!',
+    item_egg_title: 'Boiled egg',
+    item_egg_toast: 'Slice carefully — golden yolk inside!',
+    item_herring_title: 'Herring fillet',
+    item_herring_toast: 'Dice the herring — first layer!',
+    item_shuba_potato_title: 'Grated potato',
+    item_shuba_potato_toast: 'Tap to grate potato evenly!',
+    item_shuba_apple_toast: 'SABOTAGE! Swipe the sour apple aside!',
+    item_shuba_carrot_title: 'Grated carrot',
+    item_shuba_carrot_toast: 'Grate an even bright orange carrot layer!',
+    item_shuba_beet_title: 'Grated beetroot',
+    item_shuba_beet_toast: 'Grate juicy ruby beetroot!',
+    item_shuba_egg_title: 'Grated egg',
+    item_shuba_egg_toast: 'Fluffy final egg layer on top!',
+
+    hint_saboteur: 'Swipe it off the board! Don’t chop or −1 ❤️!',
+    hint_grate: 'Tap to grate an even layer!',
+    hint_chop: 'Hold → aim at the gold line → release!',
+    hint_sweep_cubes: 'Tap or press the button to sweep cubes into the bowl!',
+    hint_sweep_grated: 'Done! Sweep the even layer into the bowl!',
+
+    pop_sabotage_chop: 'SABOTAGE! -250',
+    life_sabotage_chop: 'You chopped the sabotage into the salad! −1 ❤️',
+    pop_board_miss: 'Missed! Empty board -25',
+    pop_perfect_cut: 'PERFECT 5 MM! +{pts}',
+    pop_half_cut: 'Clean split! +55',
+    pop_rough_cut: 'Too chunky! +20',
+    pop_grate: '+45 Grated!',
+    pop_sweep: 'In the bowl! +45',
+    pop_yeet: 'YEETED SABOTAGE! +350',
+    pop_too_late: 'TOO SLOW! -250',
+    life_sabotage_fell: 'Sabotage dropped in the bowl! −1 ❤️',
+
+    // Stage 2: Peas
+    stage_peas_olivier: 'Sweet green peas',
+    stage_peas_shuba: 'Layer sprinkle',
+    hint_peas: 'Hold and drag the can over the bowl! Tap Barsik’s paw in 3D!',
+    toast_peas: 'Hold the screen to pour peas!',
+    toast_cat_attack: 'Barsik the cat! Tap the paw within 2 s!',
+    pop_cat_shoo: 'Shoo, Barsik! +320',
+    pop_cat_miss: 'Barsik! -250',
+    life_cat_miss: 'Too slow to shoo Barsik! −1 ❤️',
+    pop_peas_done: 'ALL PEAS IN! +350',
+    life_peas_spill: 'Spilled peas everywhere! −1 ❤️',
+    pop_grandma_peas: '+6 peas!',
+
+    // Stage 3: Mayo
+    stage_mayo: 'Provansal 67%',
+    hint_mayo: 'Hit all 8 gold rings and stop in the green zone (64–74%)!',
+    toast_mayo: 'Swirl the mayo through the gold rings!',
+    pop_mayo_ring: 'Ring {n}/8 +80',
+    pop_mayo_pattern: 'CHEF PATTERN! +300',
+    pop_mayo_over: 'TOO MUCH MAYO! -200',
+    life_mayo_over: 'Bowl drowned in mayo (>98%)! −1 ❤️',
+    pop_mayo_sniper: '67% SNIPER! ({pct}%) +750',
+    pop_mayo_close: 'Close enough ({pct}%) +400',
+    pop_mayo_dry: 'Too dry ({pct}%) +180',
+    pop_grandma_mayo: '+12% mayo!',
+
+    // Stage 4: Stir
+    stage_stir_olivier: 'Turbo mix',
+    stage_stir_shuba: 'Smooth layers',
+    rpm_label: 'Spoon RPM',
+    rpm_default: 'Green zone = turbo',
+    rpm_fast: '⚠️ TOO FAST!',
+    rpm_turbo: '🔥 TURBO ZONE ×2.1',
+    rpm_warm: 'Speed up to the green zone',
+    hint_stir_olivier: 'Swirl in the green zone! Red zone flings cubes out!',
+    hint_stir_shuba: 'Swirl around to smooth the beetroot coat!',
+    toast_stir: 'Keep the RPM in the green zone!',
+    pop_turbo: 'TURBO +35',
+    pop_spilled_cube: 'SPILLED CUBE! -50',
+    pop_stir_done: '100% MIXED! +500',
+
+    // Stage 5: Garnish
     stage_garnish: 'Final garnish',
     center_bonus: '🎯 bullseye +300',
+    garnish_dill: '🌿 Fresh dill',
+    garnish_caviar: '🧡 Red caviar',
+    garnish_rose: '🌸 Sausage rose',
+    garnish_sparkler: '🎆 Sparkler',
+    toast_garnish: 'Drop each garnish into the gold ring!',
+    pop_bullseye: '🎯 BULLSEYE! +300',
+    pop_landed: 'On target! +120',
+    pop_garnish_miss: 'MISS! -100',
+    pop_time_bonus: 'TIME BONUS +{pts}!',
+
+    // Finale & stats
+    toast_endless_next: 'Salad #{n} done! +500 — next up!',
     stat_score: 'Score',
     stat_acc: 'Accuracy',
     stat_mayo: 'Mayo',
+    grade_a: 'Rank A • Feast Master',
+    title_a_olivier: '5 mm Chop Master',
+    title_a_shuba: 'Shuba Chef',
+    quote_a_olivier: 'Cube by cube — a classic holiday salad!',
+    quote_a_shuba: 'Juicy beet and neat layers — just like grandma’s!',
+    grade_fail: 'Failed • 0 ❤️',
+    title_fail: 'Banned from the Holiday Table',
+    quote_fail: 'Too many mistakes — try a rematch!',
+    grade_time: 'Midnight 00:00',
+    title_time: 'Missed the Midnight Chimes',
+    quote_time: 'Guests are raising glasses — chop faster!',
+    grade_splus: 'Rank S+ • Holiday Legend',
+    title_splus_olivier: 'Emperor of Olivier',
+    title_splus_shuba: 'Emperor of Shuba',
+    grade_s: 'Rank S • Head Chef',
+    title_s: 'Keeper of the Holiday Salad',
+    toast_new_record: 'New personal best: {s} pts!',
+    share_text: 'My salad in “{recipe}” scored {score} pts ({rank})! Try to beat it:',
+
+    // Leaderboard
     lb_title: '🏆 Leaderboard — Olivier',
     lb_loading: 'Loading top chefs…',
     lb_empty: 'No scores yet — be the first chef!',
-    lb_local_note: 'Opened outside Telegram — score saved locally. Open via bot for global rankings.',
+    lb_you: 'You',
+    lb_default_name: 'Chef',
+    lb_default_rank: 'Olivier Master',
+    lb_default_initial: 'C',
+    lb_local_note: 'Opened outside Telegram — score saved locally. Open via @YOUR_BOT_USERNAME for global rankings.',
+
+    // Easter eggs & Grandma
     toast_cat: 'Meow! Barsik is watching the sausage…',
     toast_gift: '🎁 Grandma’s secret recipe is inside!',
     toast_nut: 'Clack-clack! Nutcracker guards the table!',
@@ -83,19 +361,29 @@ const DICT = {
   },
 };
 
+function interpolate(str, vars) {
+  if (!vars) return str;
+  return str.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`));
+}
+
 function detectLang() {
   try {
     const saved = localStorage.getItem('olivier_lang');
     if (saved === 'ru' || saved === 'en') return saved;
   } catch {}
-  const code = String(tg?.initDataUnsafe?.user?.language_code || navigator.language || 'ru').toLowerCase();
+  const code = String(window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code || navigator.language || 'ru').toLowerCase();
   return code.startsWith('ru') || code.startsWith('uk') || code.startsWith('be') || code.startsWith('kk') ? 'ru' : 'en';
 }
 
 let currentLang = detectLang();
 export const getLang = () => currentLang;
-export function t(key) {
-  return DICT[currentLang]?.[key] ?? DICT.ru[key] ?? key;
+export function t(key, vars) {
+  const raw = DICT[currentLang]?.[key] ?? DICT.ru[key] ?? key;
+  return interpolate(raw, vars);
+}
+export function tRu(key, vars) {
+  const raw = DICT.ru[key] ?? key;
+  return interpolate(raw, vars);
 }
 export function toggleLang() {
   currentLang = currentLang === 'ru' ? 'en' : 'ru';

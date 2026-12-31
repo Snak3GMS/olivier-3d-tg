@@ -43,6 +43,7 @@ export const dom = {
   stageMeterEl: document.getElementById('stage-meter'),
   gostZoneEl: document.getElementById('gost-zone'),
   rpmWrapEl: document.getElementById('rpm-wrap'),
+  rpmLabelEl: document.getElementById('rpm-label'),
   rpmFillEl: document.getElementById('rpm-fill'),
   rpmStatusEl: document.getElementById('rpm-status'),
   stageHintEl: document.getElementById('stage-hint'),
@@ -50,6 +51,7 @@ export const dom = {
   sweepBtn: document.getElementById('sweep-btn'),
   finishMayoBtn: document.getElementById('finish-mayo-btn'),
 
+  garnishStageTitleEl: document.getElementById('garnish-stage-title'),
   garnishCountEl: document.getElementById('garnish-count'),
   garnishLabelEl: document.getElementById('garnish-label'),
   garnishBonusEl: document.getElementById('garnish-bonus'),
@@ -63,6 +65,9 @@ export const dom = {
   stScoreEl: document.getElementById('st-score'),
   stCubesEl: document.getElementById('st-cubes'),
   stMayoEl: document.getElementById('st-mayo'),
+  stScoreLblEl: document.getElementById('st-score-lbl'),
+  stAccLblEl: document.getElementById('st-acc-lbl'),
+  stMayoLblEl: document.getElementById('st-mayo-lbl'),
   replayBtn: document.getElementById('replay-btn'),
   finaleEndlessBtn: document.getElementById('finale-endless-btn'),
   shareBtn: document.getElementById('share-btn'),
@@ -70,6 +75,7 @@ export const dom = {
   toggleViewBtn: document.getElementById('toggle-view-btn'),
 
   lbModal: document.getElementById('lb-modal'),
+  lbTitleEl: document.getElementById('lb-title'),
   lbNote: document.getElementById('lb-note'),
   lbList: document.getElementById('lb-list'),
   closeLbBtn: document.getElementById('close-lb-btn'),
@@ -92,7 +98,7 @@ export function flashScreen(kind = 'gold') {
 
 export function showCombo(n) {
   if (n < 3) return;
-  dom.comboEl.textContent = n >= 6 ? `×${n} ШЕФ!` : `×${n} комбо`;
+  dom.comboEl.textContent = n >= 6 ? t('combo_pop_chef', { n }) : t('combo_pop', { n });
   dom.comboEl.classList.remove('pop');
   void dom.comboEl.offsetWidth;
   dom.comboEl.classList.add('pop');
@@ -126,7 +132,7 @@ export function updateLivesHUD() {
 
 export function updateTimerHUD() {
   if (state.endless) {
-    dom.timerChip.textContent = `♾ Салат №${state.saladsCompleted + 1}`;
+    dom.timerChip.textContent = t('endless_chip', { n: state.saladsCompleted + 1 });
     dom.timerChip.classList.remove('danger');
     return;
   }
@@ -153,7 +159,15 @@ export function showOnlyPanel(panel) {
 }
 
 export function applyI18n() {
-  dom.langBtn.textContent = getLang().toUpperCase();
+  const lang = getLang();
+  document.documentElement.lang = lang;
+  document.title = t('page_title');
+  dom.langBtn.textContent = lang.toUpperCase();
+  dom.menuBtn.setAttribute('aria-label', t('aria_menu'));
+  dom.muteBtn.setAttribute('aria-label', t('aria_mute'));
+  dom.grandmaDismissBtn.setAttribute('aria-label', t('aria_dismiss'));
+  dom.toggleViewBtn.title = t('title_view_3d');
+  dom.gostZoneEl.title = t('title_gost');
   dom.startBtn.textContent = t('btn_start');
   dom.endlessBtn.textContent = t('btn_endless');
   dom.openLbBtn.textContent = t('btn_top');
@@ -161,15 +175,23 @@ export function applyI18n() {
   dom.recipeShubaBtn.textContent = t('btn_shuba');
   dom.sweepBtn.textContent = t('btn_sweep');
   dom.finishMayoBtn.textContent = t('btn_to_stir');
+  dom.rpmLabelEl.textContent = t('rpm_label');
+  dom.garnishStageTitleEl.textContent = t('stage_garnish');
+  dom.garnishBonusEl.textContent = t('center_bonus');
   dom.dropGarnishBtn.textContent = t('btn_drop');
+  dom.stScoreLblEl.textContent = t('stat_score');
+  dom.stAccLblEl.textContent = t('stat_acc');
+  dom.stMayoLblEl.textContent = t('stat_mayo');
   dom.replayBtn.textContent = t('btn_replay');
   dom.closeLbBtn.textContent = t('btn_close');
+  dom.lbTitleEl.textContent = t('lb_title');
   dom.grandmaNameEl.textContent = t('grandma_name');
   dom.grandmaSubEl.textContent = t('grandma_incoming');
   dom.grandmaAnswerBtn.textContent = t('grandma_answer');
   dom.lbNote.textContent = t('lb_local_note');
   dom.scoreChip.textContent = `${state.score} ${t('pts')}`;
   setRecipeUI(state.recipe);
+  updateTimerHUD();
 }
 
 export function setRecipeUI(recipe) {
@@ -186,7 +208,7 @@ export function setRecipeUI(recipe) {
 export async function openLeaderboardModal() {
   dom.lbModal.classList.remove('hidden');
   dom.lbNote.classList.toggle('hidden', !!rawInitData);
-  dom.lbList.innerHTML = '<div class="lb-row"><span class="lb-sub">Загружаем лучших шефов…</span></div>';
+  dom.lbList.innerHTML = `<div class="lb-row"><span class="lb-sub">${t('lb_loading')}</span></div>`;
 
   const res = await callServerless('getOlivierScores', {});
   const myId = tgUser?.id ?? null;
@@ -196,13 +218,13 @@ export async function openLeaderboardModal() {
     try {
       const local = JSON.parse(localStorage.getItem('olivier_best_v2') || 'null');
       if (local) {
-        rows = [{ userId: myId || 1, name: tgUser?.first_name || 'Вы', score: local.score, rankTitle: local.rankTitle }];
+        rows = [{ userId: myId || 1, name: tgUser?.first_name || t('lb_you'), score: local.score, rankTitle: local.rankTitle }];
       }
     } catch {}
   }
 
   if (rows.length === 0) {
-    dom.lbList.innerHTML = '<div class="lb-row"><span class="lb-sub">Пока рекордов нет — стань первым шефом!</span></div>';
+    dom.lbList.innerHTML = `<div class="lb-row"><span class="lb-sub">${t('lb_empty')}</span></div>`;
     return;
   }
 
@@ -226,8 +248,8 @@ export async function openLeaderboardModal() {
       img.alt = '';
       avatarEl.appendChild(img);
     } else {
-      const cleanName = (item.name || 'Ш').replace(/[^\p{L}\p{N}]/gu, '');
-      avatarEl.textContent = (cleanName[0] || 'Ш').toUpperCase();
+      const cleanName = (item.name || t('lb_default_initial')).replace(/[^\p{L}\p{N}]/gu, '');
+      avatarEl.textContent = (cleanName[0] || t('lb_default_initial')).toUpperCase();
       avatarEl.style.background = avatarPalette[Math.abs(item.userId || idx) % avatarPalette.length];
     }
 
@@ -235,7 +257,7 @@ export async function openLeaderboardModal() {
     info.style.minWidth = '0';
     const nm = document.createElement('div');
     nm.className = 'lb-name';
-    nm.textContent = item.name || 'Шеф';
+    nm.textContent = item.name || t('lb_default_name');
     if (item.tag) {
       const tag = document.createElement('span');
       tag.className = 'lb-tag';
@@ -244,7 +266,7 @@ export async function openLeaderboardModal() {
     }
     const sub = document.createElement('div');
     sub.className = 'lb-sub';
-    sub.textContent = item.rankTitle || 'Мастер Оливье';
+    sub.textContent = item.rankTitle || t('lb_default_rank');
     info.append(nm, sub);
     left.append(rank, avatarEl, info);
 

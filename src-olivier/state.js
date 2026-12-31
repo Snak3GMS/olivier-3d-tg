@@ -3,29 +3,29 @@
 import * as THREE from 'three';
 
 export const CHOP_QUEUE_OLIVIER = [
-  { type: 'potato', title: 'Варёная картошечка', color: 0xf2cf7e, toast: 'Целься по золотой линии — ровный срез 5 мм!' },
-  { type: 'carrot', title: 'Сладкая морковка', color: 0xf46d25, toast: 'Можно разрубить пополам или шинковать с края!' },
-  { type: 'apple', title: 'Яблоко тёти Зины?!', saboteur: true, color: 0x8be038, toast: 'ДИВЕРСИЯ! Смахни кислое яблоко свайпом за 3 сек!' },
-  { type: 'sausage', title: 'Докторская колбаса', color: 0xe98d96, toast: 'Шинкуй Докторскую точно — мимо доски сбивает комбо!' },
-  { type: 'pickle', title: 'Бочковой огурчик', color: 0x4b8332, toast: 'Хрустящий огурчик — держи серию идеальных срезов!' },
-  { type: 'mandarin_peel', title: 'Мандарин в кожуре?!', saboteur: true, color: 0xff7a18, toast: 'Неочищенный мандарин на доске! Смахни в сторону!' },
-  { type: 'egg', title: 'Варёное яйцо', color: 0xfff8e7, altColor: 0xffbe2e, toast: 'Разрежь яйцо аккуратно — внутри золотой желток!' },
+  { type: 'potato', titleKey: 'item_potato_title', toastKey: 'item_potato_toast', color: 0xf2cf7e },
+  { type: 'carrot', titleKey: 'item_carrot_title', toastKey: 'item_carrot_toast', color: 0xf46d25 },
+  { type: 'apple', titleKey: 'item_apple_title', toastKey: 'item_apple_toast', saboteur: true, color: 0x8be038 },
+  { type: 'sausage', titleKey: 'item_sausage_title', toastKey: 'item_sausage_toast', color: 0xe98d96 },
+  { type: 'pickle', titleKey: 'item_pickle_title', toastKey: 'item_pickle_toast', color: 0x4b8332 },
+  { type: 'mandarin_peel', titleKey: 'item_mandarin_title', toastKey: 'item_mandarin_toast', saboteur: true, color: 0xff7a18 },
+  { type: 'egg', titleKey: 'item_egg_title', toastKey: 'item_egg_toast', color: 0xfff8e7, altColor: 0xffbe2e },
 ];
 
 export const CHOP_QUEUE_SHUBA = [
-  { type: 'herring', title: 'Филе селёдки', color: 0xd99ca3, toast: 'Селёдка нарезается кубиком — первый слой!' },
-  { type: 'potato', title: 'Тёртый картофель', grate: true, color: 0xf2cf7e, toast: 'Натри картошку на тёрке (тап по экрану)!' },
-  { type: 'apple', title: 'Яблоко тёти Зины?!', saboteur: true, color: 0x8be038, toast: 'ДИВЕРСИЯ! Смахни кислое яблоко в сторону!' },
-  { type: 'carrot', title: 'Тёртая морковка', grate: true, color: 0xf46d25, toast: 'Натри морковку ровным оранжевым слоем!' },
-  { type: 'beet', title: 'Тёртая свёкла', grate: true, color: 0x9e1946, toast: 'Натри сочную бордовую свёклу!' },
-  { type: 'egg', title: 'Тёртое яйцо', grate: true, color: 0xfff8e7, altColor: 0xffbe2e, toast: 'Воздушный финальный слой яйца сверху!' },
+  { type: 'herring', titleKey: 'item_herring_title', toastKey: 'item_herring_toast', color: 0xd99ca3 },
+  { type: 'potato', titleKey: 'item_shuba_potato_title', toastKey: 'item_shuba_potato_toast', grate: true, color: 0xf2cf7e },
+  { type: 'apple', titleKey: 'item_apple_title', toastKey: 'item_shuba_apple_toast', saboteur: true, color: 0x8be038 },
+  { type: 'carrot', titleKey: 'item_shuba_carrot_title', toastKey: 'item_shuba_carrot_toast', grate: true, color: 0xf46d25 },
+  { type: 'beet', titleKey: 'item_shuba_beet_title', toastKey: 'item_shuba_beet_toast', grate: true, color: 0x9e1946 },
+  { type: 'egg', titleKey: 'item_shuba_egg_title', toastKey: 'item_shuba_egg_toast', grate: true, color: 0xfff8e7, altColor: 0xffbe2e },
 ];
 
 export const GARNISH_QUEUE = [
-  { kind: 'dill', label: '🌿 Свежий укроп', speed: 2.35, spot: new THREE.Vector3(-0.34, 0.92, 0.24) },
-  { kind: 'caviar', label: '🧡 Красная икра', speed: 2.85, spot: new THREE.Vector3(0.34, 0.91, 0.22) },
-  { kind: 'rose', label: '🌸 Роза из колбасы', speed: 3.35, spot: new THREE.Vector3(0.0, 0.95, -0.24) },
-  { kind: 'sparkler', label: '🎆 Бенгальский огонь', speed: 3.85, spot: new THREE.Vector3(0.0, 0.9, 0.02) },
+  { kind: 'dill', labelKey: 'garnish_dill', speed: 2.35, spot: new THREE.Vector3(-0.34, 0.92, 0.24) },
+  { kind: 'caviar', labelKey: 'garnish_caviar', speed: 2.85, spot: new THREE.Vector3(0.34, 0.91, 0.22) },
+  { kind: 'rose', labelKey: 'garnish_rose', speed: 3.35, spot: new THREE.Vector3(0.0, 0.95, -0.24) },
+  { kind: 'sparkler', labelKey: 'garnish_sparkler', speed: 3.85, spot: new THREE.Vector3(0.0, 0.9, 0.02) },
 ];
 
 export const state = {

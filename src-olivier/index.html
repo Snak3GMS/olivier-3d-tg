@@ -990,7 +990,7 @@
         </div>
         <div class="rpm-wrap hidden" id="rpm-wrap">
           <div class="rpm-head">
-            <span>Обороты ложки</span>
+            <span id="rpm-label">Обороты ложки</span>
             <span id="rpm-status">Зелёная зона = турбо</span>
           </div>
           <div class="rpm-track">
@@ -1009,7 +1009,7 @@
       <!-- Stage 5 Moving Bullseye Garnish Panel -->
       <div class="panel stage-hud hidden" id="garnish-panel">
         <div class="stage-head">
-          <div class="stage-name">Финальная подача</div>
+          <div class="stage-name" id="garnish-stage-title">Финальная подача</div>
           <div class="stage-badge" id="garnish-count">1 / 4</div>
         </div>
         <div class="garnish-target-bar">
@@ -1032,15 +1032,15 @@
         <div class="stats-grid" id="verdict-stats">
           <div class="stat-box">
             <div class="stat-val" id="st-score">0</div>
-            <div class="stat-lbl">Итог очков</div>
+            <div class="stat-lbl" id="st-score-lbl">Итог очков</div>
           </div>
           <div class="stat-box">
             <div class="stat-val" id="st-cubes">0%</div>
-            <div class="stat-lbl">Точность</div>
+            <div class="stat-lbl" id="st-acc-lbl">Точность</div>
           </div>
           <div class="stat-box">
             <div class="stat-val" id="st-mayo">67%</div>
-            <div class="stat-lbl">Провансаль</div>
+            <div class="stat-lbl" id="st-mayo-lbl">Провансаль</div>
           </div>
         </div>
         <div class="btn-row" id="verdict-btns">
@@ -1057,7 +1057,7 @@
   <div class="modal-backdrop hidden" id="lb-modal">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 class="modal-title">🏆 Рейтинг — Рецепт Оливье</h3>
+        <h3 class="modal-title" id="lb-title">🏆 Рейтинг — Рецепт Оливье</h3>
         <button class="pill-btn" id="close-lb-btn" type="button">Закрыть</button>
       </div>
       <div class="lb-note hidden" id="lb-note">
