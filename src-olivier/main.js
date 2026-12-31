@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { saveScoreToLeaderboard, shareScore, tg } from './api.js';
 import { sfx } from './audio.js';
-import { t, tRu, toggleLang } from './i18n.js';
+import { pickTitleKey, t, tRu, toggleLang } from './i18n.js';
 import {
   buildKitchenEnvironment,
   createCatPaw,
@@ -1156,18 +1156,35 @@ function finishRun(failReason = null) {
 
   const pct = Math.round(state.mayoPercent);
   const accPct = state.totalChops > 0 ? Math.round((state.accurateChops / state.totalChops) * 100) : 0;
+  const mistakeHeavy = (!state.endless && state.lives <= 1) || (state.totalChops > 0 && accPct < 55);
   let gradeKey = 'grade_a';
-  let titleKey = state.recipe === 'shuba' ? 'title_a_shuba' : 'title_a_olivier';
+  let titleKey = pickTitleKey(state.recipe === 'shuba' ? 'title_pool_a_shuba' : 'title_pool_a_olivier');
   let quoteKey = state.recipe === 'shuba' ? 'quote_a_shuba' : 'quote_a_olivier';
 
   if (failReason === 'hearts') {
-    sfx.playPenalty(); gradeKey = 'grade_fail'; titleKey = 'title_fail'; quoteKey = 'quote_fail';
+    sfx.playPenalty();
+    gradeKey = 'grade_fail';
+    titleKey = pickTitleKey('title_pool_fail');
+    quoteKey = 'quote_fail';
   } else if (failReason === 'time') {
-    sfx.playChimes(); gradeKey = 'grade_time'; titleKey = 'title_time'; quoteKey = 'quote_time';
+    sfx.playChimes();
+    gradeKey = 'grade_time';
+    titleKey = pickTitleKey('title_pool_time');
+    quoteKey = 'quote_time';
   } else {
-    sfx.playChimes(); spawnFinaleConfetti();
-    if (state.score >= 6800) { gradeKey = 'grade_splus'; titleKey = state.recipe === 'shuba' ? 'title_splus_shuba' : 'title_splus_olivier'; }
-    else if (state.score >= 4800) { gradeKey = 'grade_s'; titleKey = 'title_s'; }
+    sfx.playChimes();
+    spawnFinaleConfetti();
+    if (state.score >= 6800) {
+      gradeKey = 'grade_splus';
+      titleKey = pickTitleKey(state.recipe === 'shuba' ? 'title_pool_splus_shuba' : 'title_pool_splus_olivier');
+    } else if (mistakeHeavy) {
+      gradeKey = 'grade_sloppy';
+      titleKey = pickTitleKey('title_pool_sloppy');
+      quoteKey = 'quote_sloppy';
+    } else if (state.score >= 4800) {
+      gradeKey = 'grade_s';
+      titleKey = pickTitleKey('title_pool_s');
+    }
   }
 
   state.verdictKeys = { gradeKey, titleKey, quoteKey };
